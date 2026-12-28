@@ -1,0 +1,46 @@
+{
+  "name": "dibaieat-website",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev": "npm run icons && next dev -p 3000",
+    "build": "npm run icons && next build",
+    "start": "next start -p 3000",
+    "test": "vitest run",
+    "icons": "node scripts/build-icons.mjs",
+    "docs:routes": "node -e \"process.env.UPDATE_ROUTES_DOC=1;require(\\\"child_process\\\").execSync(\\\"npx vitest run tests/integration/route-inventory.test.js\\\",{stdio:\\\"inherit\\\"})\""
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "@tanstack/react-query": "^5.108.10",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "express-rate-limit": "^7.5.1",
+    "helmet": "^8.3.1",
+    "next": "^16.5.3",
+    "pino": "^9.14.0",
+    "pino-http": "^10.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.7.1",
+    "ionicons": "^7.4.0",
+    "postcss": "^8.5.35",
+    "supertest": "^7.3.2",
+    "tailwindcss": "^3.4.19",
+    "vitest": "^5.1.2"
+  },
+  "imports": {
+    "#shared": "./src/shared/index.js",
+    "#shared/*": "./src/shared/*.js"
+  }
+}

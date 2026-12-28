@@ -1,0 +1,20 @@
+{
+  "name": "DEat Partner",
+  "short_name": "DEat Partner",
+  "id": "/vendor",
+  "start_url": "/vendor",
+  "scope": "/vendor",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
+  "description": "Manage your restaurant on DEat",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

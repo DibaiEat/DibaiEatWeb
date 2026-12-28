@@ -1,0 +1,8 @@
+"use client";
+
+import { PersonalDetailsScreen } from "@/core/partner-screens";
+import { api } from "@/vendor/lib/api";
+
+export default function PersonalDetails() {
+  return <PersonalDetailsScreen api={api} />;
+}

@@ -1,0 +1,114 @@
+@config "../../tailwind.admin.config.cjs";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Surfaces and text. Dark is its own set of values (selected, not auto-inverted); declared under
+   both the OS preference and an explicit data-theme so a theme toggle always wins.
+   .always-light: a part of a page that is light in both (the sign-in page). */
+:root,
+.always-light {
+  --bar-track: transparent;
+  color-scheme: light;
+  --bg: #fff8ee;
+  --card: #ffffff;
+  --ink: #1b1b1f;
+  --muted: #5b4f49;
+  --faint: #7c6f68;
+  --line: #f1e5da;
+  --title: #2a0f0a;
+  --accent: #d8201c;
+  /* single-series charts use the brand red */
+  --series-1: #d8201c;
+  --series-1-wash: rgba(216, 32, 28, 0.1);
+  /* categorical slots 1-5, fixed order (payment methods) */
+  --cat-1: #257de0;
+  --cat-2: #f47230;
+  --cat-3: #00b894;
+  --cat-4: #f2a600;
+  --cat-5: #ee7fac;
+  --cat-6: #008a17;
+  --cat-7: #6a4ce2;
+  --cat-8: #ec4647;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #17100d;
+    --card: #231814;
+    --ink: #f5eee9;
+    --muted: #cdbfb7;
+    --faint: #a08f86;
+    --line: #3a2a24;
+    --title: #fff4ea;
+    --accent: #ff7d68;
+    --series-1: #f0662a;
+    --series-1-wash: rgba(240, 102, 42, 0.1);
+    --cat-1: #338ced;
+    --cat-2: #e76624;
+    --cat-3: #00a888;
+    --cat-4: #d28e05;
+    --cat-5: #e24d8b;
+    --cat-6: #0aac23;
+    --cat-7: #9887ef;
+    --cat-8: #eb6263;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #17100d;
+  --card: #231814;
+  --ink: #f5eee9;
+  --muted: #cdbfb7;
+  --faint: #a08f86;
+  --line: #3a2a24;
+  --title: #fff4ea;
+  --accent: #ff7d68;
+  --series-1: #f0662a;
+  --series-1-wash: rgba(240, 102, 42, 0.1);
+  --cat-1: #338ced;
+  --cat-2: #e76624;
+  --cat-3: #00a888;
+  --cat-4: #d28e05;
+  --cat-5: #e24d8b;
+  --cat-6: #0aac23;
+  --cat-7: #9887ef;
+  --cat-8: #eb6263;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+}
+:focus-visible {
+  outline: 2px solid #d8201c;
+  outline-offset: 2px;
+}
+
+/* native checkboxes and radios follow the brand colour */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: #d8201c;
+}
+
+/* the leaning headings and the 3D pictures of the shop (src/styles/base.css) */
+.lean {
+  font-style: italic;
+  letter-spacing: -0.02em;
+}
+.page-art {
+  filter: drop-shadow(0 8px 8px rgb(120 30 0 / 0.2));
+  animation: art-in 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes art-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.8) rotate(-8deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-art {
+    animation: none;
+  }
+}

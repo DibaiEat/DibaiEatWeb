@@ -1,0 +1,41 @@
+/* The scrollbar in the colours of the site, for the shop and all three panels. Phones keep their own thin one. */
+@media (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    min-height: 48px;
+    border: 2px solid transparent;
+    border-radius: 99px;
+    background: linear-gradient(#ff9a2e, #d8201c) padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(#f2511e, #a91217) padding-box;
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  /* the one of the page itself: wider, on the warm paper colour of the home page */
+  html::-webkit-scrollbar {
+    width: 14px;
+  }
+  html::-webkit-scrollbar-track {
+    background: var(--bar-track, #ffefd6);
+  }
+  html::-webkit-scrollbar-thumb {
+    border-width: 3px;
+  }
+}
+/* Firefox has no gradient, only two colours. (In Chrome these two would switch the look above off.) */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: #d8201c transparent;
+  }
+  html {
+    scrollbar-color: #d8201c var(--bar-track, #ffefd6);
+  }
+}

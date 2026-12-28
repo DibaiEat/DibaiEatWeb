@@ -1,0 +1,20 @@
+{
+  "name": "DEat: food delivery",
+  "short_name": "DEat",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFF3EE",
+  "description": "Food you love, delivered fast",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

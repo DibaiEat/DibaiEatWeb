@@ -1,0 +1,15 @@
+"use client";
+
+import { VerifyScreen } from "@/core/auth-screens";
+import { AuthSplit } from "@/core/auth-split";
+import { useT } from "@/core/i18n";
+import { useAuth } from "@/driver/state/auth";
+
+export default function Verify() {
+  const t = useT();
+  return (
+    <AuthSplit image="/art/mail.webp" title={t("partner.loginToYourDeliveryAccount")}>
+      <VerifyScreen useAuth={useAuth} />
+    </AuthSplit>
+  );
+}
