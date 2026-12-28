@@ -1,6 +1,11 @@
+import { pageMeta } from "@/core/site";
 import { COMPANY, Contact, LegalPage } from "@/customer/legal";
 
-export const metadata = { title: "Terms of service", alternates: { canonical: "/terms" } };
+export const metadata = pageMeta({
+  title: "Terms of service",
+  description: "The rules for ordering food on DEat (DibaiEat): accounts, orders, payments and refunds.",
+  path: "/terms",
+});
 
 export default function Terms() {
   return (

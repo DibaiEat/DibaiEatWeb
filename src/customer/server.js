@@ -27,6 +27,10 @@ const readHome = read("home", (g) => g.discovery.home(null, near));
 export const readNearby = read("nearby", async (g) => ({
   restaurants: await g.discovery.listNearby(null, { ...near, limit: 50, offset: 0 }),
 }));
+/** For the sitemap: not only the first fifty. */
+export const readAllRestaurants = read("all", async (g) => ({
+  restaurants: await g.discovery.listNearby(null, { ...near, limit: 300, offset: 0 }),
+}));
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const oneRestaurant = read("one", async (g, id) => ({
   restaurant: await g.restaurants.get(null, id),

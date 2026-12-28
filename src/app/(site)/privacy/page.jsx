@@ -1,6 +1,11 @@
+import { pageMeta } from "@/core/site";
 import { Contact, LegalPage } from "@/customer/legal";
 
-export const metadata = { title: "Privacy policy", alternates: { canonical: "/privacy" } };
+export const metadata = pageMeta({
+  title: "Privacy policy",
+  description: "What DEat (DibaiEat) keeps about you, why, and how to delete it.",
+  path: "/privacy",
+});
 
 export default function Privacy() {
   return (

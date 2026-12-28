@@ -31,6 +31,10 @@ const policy = (nonce) =>
     ...(dev ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");
 
+/** Pages about one person or one visit: nothing for search engines. */
+export const PRIVATE =
+  /^\/(addresses|cart|checkout|delete-account|favorites|language|login|notifications|orders?|payment-methods|profile|rate|schedule|subscriptions|support|verify|wallet(-add|-success)?)(\/|$)/;
+
 export function proxy(request) {
   const nonce = btoa(crypto.randomUUID());
   const csp = policy(nonce);
@@ -39,6 +43,7 @@ export function proxy(request) {
   headers.set("Content-Security-Policy", csp); // Next.js puts the nonce on its own scripts
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", csp);
+  if (PRIVATE.test(request.nextUrl.pathname)) response.headers.set("X-Robots-Tag", "noindex");
   return response;
 }
 
