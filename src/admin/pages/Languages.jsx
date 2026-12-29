@@ -203,7 +203,7 @@ export default function Languages() {
         <div>
           <span className="font-semibold">{l.name}</span>{" "}
           <span className="text-muted" dir={l.rtl ? "rtl" : "ltr"}>
-            {l.nativeName}
+            {l.nativeName === l.name ? null : l.nativeName}
           </span>
           <div className="text-xs text-faint">
             <span className="font-mono">{l.code}</span>

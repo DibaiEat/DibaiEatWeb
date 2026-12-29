@@ -21,8 +21,8 @@ export function formatLike(t) {
   current = formats.get(t) ?? current;
 }
 
-/** The locale for a date in the app's language; `fallback` is used for English. */
-export const dateLocale = (fallback) => current.locale ?? fallback;
+/** The locale for a date in the app's language. English dates are written as in India: 30 Dec, 2:51 pm. */
+export const dateLocale = (fallback = "en-IN") => current.locale ?? fallback;
 
 /** "1.4 km" */
 export const kmText = (km) => `${km} ${current.km}`;

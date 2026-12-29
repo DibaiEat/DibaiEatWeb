@@ -261,7 +261,13 @@ function RestaurantCard({ restaurant: r, busy, onEdit, onStaff, onOpen, onStatus
         </h2>
         <p className="flex gap-1.5 break-words text-[13px] leading-snug text-muted">
           <Icon name="pin" className="mt-px h-4 w-4 shrink-0" />
-          {[r.addressLine, r.city].filter(Boolean).join(", ")}
+          {/* many addresses already name the town */}
+          {[
+            r.addressLine,
+            r.addressLine?.toLowerCase().includes(r.city?.toLowerCase()) ? "" : r.city,
+          ]
+            .filter(Boolean)
+            .join(", ")}
         </p>
         <p className="mt-1 text-[13px] text-muted">
           Minimum order <b className="text-ink">{money(r.minOrderPaise)}</b>

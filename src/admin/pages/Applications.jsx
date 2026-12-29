@@ -147,7 +147,7 @@ export default function Applications() {
 
   return (
     <>
-      <PageHeader title="Applications" subtitle="Restaurants that signed up in the partner app" />
+      <PageHeader title="Applications" subtitle="Restaurants that want to sell on DEat" />
       <div className="mb-4 flex md:mb-5">
         <Tabs
           value={status}

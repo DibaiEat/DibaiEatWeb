@@ -248,6 +248,13 @@
     transform: translateX(-70vw);
   }
 }
+/* on a wide screen the words are beside the road: the rider fades in after them, never over them */
+@keyframes ride-in {
+  from {
+    transform: translateX(-9vw);
+    opacity: 0;
+  }
+}
 @keyframes rise {
   from {
     transform: translateY(64px) scale(0.95);
@@ -511,6 +518,12 @@
     animation: ride linear both;
     animation-timeline: --ride;
     animation-range: cover 12% cover 46%;
+  }
+  @media (min-width: 1024px) {
+    .rider {
+      animation-name: ride-in;
+      animation-range: cover 24% cover 46%;
+    }
   }
   .plate {
     animation: plate linear both;

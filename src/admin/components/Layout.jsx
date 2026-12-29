@@ -307,7 +307,7 @@ export default function Layout({ children }) {
 
         <main
           className={`mx-auto w-full max-w-[1480px] flex-1 px-4 pt-4 md:px-8 md:pb-12 md:pt-3 ${
-            onTab ? "max-md:pb-[calc(88px+env(safe-area-inset-bottom))]" : "max-md:pb-8"
+            onTab ? "max-md:pb-[calc(88px+env(safe-area-inset-bottom))]" : "max-md:pb-[88px]"
           }`}
         >
           {children}

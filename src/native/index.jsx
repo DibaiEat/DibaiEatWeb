@@ -400,6 +400,7 @@ const KEYBOARDS = {
   "decimal-pad": { inputMode: "decimal" },
   "phone-pad": { type: "tel", inputMode: "tel" },
   url: { type: "url", inputMode: "url" },
+  time: { type: "time" }, // the clock of the device; the value is always "13:00"
 };
 
 export function TextInput({

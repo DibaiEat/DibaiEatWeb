@@ -242,7 +242,7 @@ export default function Settings() {
         <div className="mb-4 space-y-2">
           {[
             ["cod", "Cash on delivery"],
-            ["wallet", "DEat wallet"],
+            ["wallet", "DEat Wallet"],
             ["razorpay", "Online (UPI / cards)"],
           ].map(([k, label]) => (
             <SwitchRow

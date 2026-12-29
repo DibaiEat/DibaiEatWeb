@@ -102,7 +102,7 @@ function SalesOverview({ daily }) {
   const each = (s) => (s.orders ? Math.round(s.totalPaise / s.orders) : 0);
   const figures = [
     {
-      label: t("partner.totalSales"),
+      label: t("partner.customersPaid"),
       value: formatMoney(now.totalPaise),
       delta: whole ? growthPercent(now.totalPaise, before.totalPaise) : null,
     },
@@ -266,7 +266,7 @@ export default function Home() {
               <Kpi
                 icon="cash-outline"
                 value={known ? formatMoney(today.totalPaise) : "—"}
-                label={t("partner.todaysSales")}
+                label={t("partner.customersPaidToday")}
                 sub={
                   yesterday.days
                     ? t("partner.yesterdayWas", { value: formatMoney(yesterday.totalPaise) })

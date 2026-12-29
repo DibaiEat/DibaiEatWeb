@@ -56,6 +56,8 @@ const ART = {
   ready: "cook",
   picked_up: "scooter",
   driver_assigned: "scooter",
+  cancelled: "support",
+  rejected: "support",
 };
 
 const MAP_COLORS = { restaurant: "#D9430F", home: "#1B1B1F", rider: "#15803D" };

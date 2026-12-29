@@ -17,6 +17,7 @@ import {
   errorText,
 } from "@/customer/components/ui";
 import { formatDateTime } from "@/customer/lib/format";
+import { clock12 } from "@/shared/hours";
 
 function Subscription({ s, onChanged }) {
   const t = useT();
@@ -50,9 +51,7 @@ function Subscription({ s, onChanged }) {
       <Text className="mt-3 text-[15px] font-semibold text-ink-900">
         {s.items.map((i) => `${i.quantity} × ${i.name ?? "…"}`).join(", ")}
       </Text>
-      <Text className="mt-1 text-sm text-ink-500">
-        {`${days}\u00A0• ${s.orderTime}`}
-      </Text>
+      <Text className="mt-1 text-sm text-ink-500">{`${days}\u00A0• ${clock12(s.orderTime)}`}</Text>
       {s.nextRunAt ? (
         <Text className="mt-1 text-sm text-ink-500">
           {t("subs.next", { when: formatDateTime(s.nextRunAt) })}

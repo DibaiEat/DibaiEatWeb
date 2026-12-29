@@ -15,7 +15,7 @@ import { growthPercent, lastDays, seesMoney, sumDays, useSales } from "@/vendor/
 import { useRestaurant } from "@/vendor/state/restaurant";
 
 const PERIODS = {
-  today: { label: "partner.today", days: 1, title: "partner.todaysSales" },
+  today: { label: "partner.today", days: 1, title: "partner.today" },
   week: { label: "partner.week", days: 7, title: "partner.last7Days" },
   month: { label: "partner.month", days: 30, title: "partner.last30Days" },
 };
@@ -228,7 +228,8 @@ export default function Earnings() {
           <Kpi
             icon="cash-outline"
             value={formatMoney(now.totalPaise)}
-            label={t(title)}
+            label={t("partner.customersPaid")}
+            sub={t(title)}
             delta={compare ? growthPercent(now.totalPaise, before.totalPaise) : null}
           />
           <Kpi
@@ -252,7 +253,7 @@ export default function Earnings() {
 
         <div className="lg:mb-5 lg:grid lg:grid-cols-[1.7fr_1fr] lg:items-stretch lg:gap-5">
           <Card
-            title={t("partner.salesPerDay")}
+            title={t("partner.paidPerDay")}
             right={
               <Text className="text-[13px] text-ink-500">
                 {t(full ? "partner.last30Days" : "partner.last7Days")}

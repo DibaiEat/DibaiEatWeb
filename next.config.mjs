@@ -14,6 +14,10 @@ export default {
     "helmet",
     "cors",
   ],
+  // people type it from habit; the sign-in is on /admin itself
+  async redirects() {
+    return [{ source: "/admin/login", destination: "/admin", permanent: false }];
+  },
   async headers() {
     return [
       {

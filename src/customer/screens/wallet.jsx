@@ -64,7 +64,7 @@ const dayLabel = (iso, t) => {
   return text;
 };
 const clock = (iso) =>
-  new Date(iso).toLocaleTimeString(dateLocale("en-IN"), { hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleTimeString(dateLocale("en-IN"), { hour: "numeric", minute: "2-digit" });
 
 export default function Wallet() {
   const t = useT();

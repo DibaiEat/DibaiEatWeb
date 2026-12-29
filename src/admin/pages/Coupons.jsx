@@ -272,9 +272,12 @@ export default function Coupons() {
                     </p>
                     <div className="mt-2.5 flex flex-wrap gap-1.5">
                       <RunBadge state={runState(c)} />
-                      <Badge tone={c.isPublic ? "brand" : "neutral"}>
-                        {c.isPublic ? "Customers see it" : "Code only"}
-                      </Badge>
+                      {/* a coupon that is off, over or used up is not shown to anybody */}
+                      {c.isPublic && runState(c) !== "active" ? null : (
+                        <Badge tone={c.isPublic ? "brand" : "neutral"}>
+                          {c.isPublic ? "Customers see it" : "Code only"}
+                        </Badge>
+                      )}
                     </div>
                     <div className="mt-auto flex items-end justify-between gap-3 pt-3">
                       <div className="min-w-0 flex-1 text-[13px] text-muted">

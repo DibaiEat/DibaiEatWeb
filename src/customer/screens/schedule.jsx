@@ -138,10 +138,8 @@ export default function Schedule() {
           <TextField
             label={t("subs.time")}
             value={time}
-            onChangeText={(v) => setTime(v.replace(/[^0-9:]/g, "").slice(0, 5))}
-            placeholder="13:00"
-            keyboardType="numbers-and-punctuation"
-            maxLength={5}
+            onChangeText={setTime}
+            keyboardType="time"
           />
           <Text className="-mt-3 mb-4 text-xs text-ink-500">{t("subs.timeHint")}</Text>
 

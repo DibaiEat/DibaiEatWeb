@@ -185,7 +185,7 @@ function Form({ restaurant: r }) {
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"
-              placeholder="+919876543210"
+              placeholder="98765 43210"
               maxLength={16}
             />
             <TextField
