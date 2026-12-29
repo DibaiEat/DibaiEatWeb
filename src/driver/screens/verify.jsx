@@ -8,7 +8,7 @@ import { useAuth } from "@/driver/state/auth";
 export default function Verify() {
   const t = useT();
   return (
-    <AuthSplit image="/art/mail.webp" title={t("partner.loginToYourDeliveryAccount")}>
+    <AuthSplit image="/art/mail-key.webp" ownPlate title={t("partner.loginToYourDeliveryAccount")}>
       <VerifyScreen useAuth={useAuth} />
     </AuthSplit>
   );

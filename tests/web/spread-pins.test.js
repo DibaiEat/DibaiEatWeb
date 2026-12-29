@@ -15,8 +15,8 @@ const ROAD = [
 ].map(([lat, lng]) => onMap(lat, lng));
 
 const SIZES = {
-  phone: { box: [165, 260], label: [160, 54], zoom: 0.62 },
-  big: { box: [620, 430], label: [250, 74], zoom: 1.15 },
+  phone: { box: [165, 260], label: [ROAD.map((_, i) => 110 + i * 11), 54], zoom: 0.62 },
+  big: { box: [620, 430], label: [ROAD.map((_, i) => 180 + i * 15), 74], zoom: 1.15 },
 };
 
 describe("the pins on the map of the town", () => {
@@ -26,15 +26,24 @@ describe("the pins on the map of the town", () => {
       const px = pins.map((p) => ({ x: p.x * zoom, y: p.y * zoom }));
       const xs = px.map((p) => p.x);
       expect(Math.max(...xs) - Math.min(...xs)).toBeLessThanOrEqual(size.box[0] + 3);
+      const [wide, high] = size.label;
       px.forEach((a, i) =>
-        px.slice(i + 1).forEach((b) => {
-          const apart =
-            Math.abs(a.x - b.x) >= size.label[0] - 6 || Math.abs(a.y - b.y) >= size.label[1] - 6;
-          expect(apart).toBe(true);
+        px.forEach((b, j) => {
+          if (i === j || b.x < a.x) return; // `a` is the left one, its name reaches to the right
+          expect(b.x - a.x >= wide[i] - 6 || Math.abs(a.y - b.y) >= high - 6).toBe(true);
         }),
       );
     });
   }
+
+  it("leaves a pin where it is when nothing is in its way, and moves the others only a little", () => {
+    const { pins, zoom } = spreadPins(ROAD, SIZES.big);
+    const px = pins.map((p, i) => Math.hypot(p.x - ROAD[i].x, p.y - ROAD[i].y) * zoom);
+    expect(px[5]).toBe(0); // Crispy Crust, far from the crowd
+    expect(Math.max(...px)).toBeLessThan(240);
+    // the server and the browser have to draw the same map
+    expect(spreadPins(ROAD, SIZES.big).pins).toEqual(pins);
+  });
 
   it("works for one restaurant and for two on the same spot", () => {
     expect(spreadPins([ROAD[0]], SIZES.big).pins).toEqual([ROAD[0]]);

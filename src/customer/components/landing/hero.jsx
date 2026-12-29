@@ -466,7 +466,7 @@ export function Hero({
           <button
             type="button"
             onClick={order}
-            className="flex h-[54px] shrink-0 items-center gap-2.5 rounded-full px-5 text-[16px] font-extrabold shadow-xl shadow-black/25 ring-2 ring-[#FFD25E]/80 transition-[transform,background-color,color] duration-300 hover:scale-105 active:scale-95 max-[400px]:px-4 max-[400px]:text-[15px] md:h-[64px] md:gap-4 md:px-7 md:text-[20px]"
+            className="shine flex h-[54px] shrink-0 items-center gap-2.5 rounded-full px-5 text-[16px] font-extrabold shadow-xl shadow-black/25 ring-2 ring-[#FFD25E]/80 transition-[transform,background-color,color] duration-300 hover:scale-105 active:scale-95 max-[400px]:px-4 max-[400px]:text-[15px] md:h-[64px] md:gap-4 md:px-7 md:text-[20px]"
             style={{ backgroundColor: dish.ctaBg, color: dish.ctaFg }}
           >
             <svg

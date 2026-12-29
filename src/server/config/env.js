@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+/** Without the spaces and quotes that come along when a value is pasted into a hosting dashboard. */
+const pasted = (value) =>
+  typeof value === "string"
+    ? value
+        .trim()
+        .replace(/^(["'])(.*)\1$/, "$2")
+        .trim() || undefined
+    : value;
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -38,10 +47,10 @@ const schema = z.object({
     .regex(/^[\w-]+\.apps\.googleusercontent\.com$/, "must end in .apps.googleusercontent.com")
     .optional(),
   // Mail (sign-in codes, order news) through Brevo: optional, on as soon as the key and the sender are set.
-  // Server-only secret. Without them Supabase sends the codes and there is no order mail.
-  BREVO_API_KEY: z.string().min(20).optional(),
+  // Server-only secret. Without them no code and no order mail is sent.
+  BREVO_API_KEY: z.preprocess(pasted, z.string().min(20).optional()),
   /** An address (or one of a domain) that is verified in Brevo. */
-  BREVO_SENDER_EMAIL: z.email().optional(),
+  BREVO_SENDER_EMAIL: z.preprocess(pasted, z.email().optional()),
   BREVO_SENDER_NAME: z.string().trim().min(1).max(70).default("DEat"),
   /** This website's own address, e.g. https://www.example.com (links in search results and payments). */
   SITE_URL: z.string().url().optional(),

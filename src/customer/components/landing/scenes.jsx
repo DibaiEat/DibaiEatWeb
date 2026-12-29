@@ -118,7 +118,7 @@ export function HungryBand() {
         className="sunrays absolute left-1/2 top-[72%] -z-20 aspect-square w-[260vw] opacity-[.08] [translate:-50%_-50%] md:w-[150vw]"
       />
       <HungryScenery />
-      <h2 className="rise headline relative isolate mx-auto w-fit max-w-[10ch] text-[clamp(46px,14vw,66px)] italic md:max-w-none md:text-[clamp(64px,6.7vw,128px)] [&:lang(hi)]:not-italic">
+      <h2 className="rise show headline relative isolate mx-auto w-fit max-w-[10ch] text-[clamp(46px,14vw,66px)] italic md:max-w-none md:text-[clamp(64px,6.7vw,128px)] [&:lang(hi)]:not-italic">
         <Sparks className="-left-[.3em] -top-[.34em] -scale-x-100 md:-left-[.62em]" />
         <Sparks className="-right-[.3em] -top-[.34em] md:-right-[.62em]" />
         {before}
@@ -150,12 +150,12 @@ export function HungryBand() {
       </p>
       <Link
         href="/restaurants"
-        className="relative z-10 mt-6 inline-flex h-[58px] items-center gap-3 rounded-full bg-gradient-to-b from-[#FFE01F] to-[#FFC400] px-8 text-[18px] font-extrabold text-ink-900 shadow-xl shadow-black/30 transition-transform hover:scale-105 active:scale-95 md:mt-[clamp(22px,2.2vw,40px)] md:h-[clamp(62px,4.8vw,84px)] md:gap-4 md:px-[clamp(36px,3.6vw,64px)] md:text-[clamp(20px,1.8vw,31px)]"
+        className="shine relative z-10 mt-6 inline-flex h-[58px] items-center gap-3 rounded-full bg-gradient-to-b from-[#FFE01F] to-[#FFC400] px-8 text-[18px] font-extrabold text-ink-900 shadow-xl shadow-black/30 transition-transform hover:scale-105 active:scale-95 md:mt-[clamp(22px,2.2vw,40px)] md:h-[clamp(62px,4.8vw,84px)] md:gap-4 md:px-[clamp(36px,3.6vw,64px)] md:text-[clamp(20px,1.8vw,31px)]"
       >
         <Ionicons name="restaurant" size={28} color="#1B1B1F" />
         {t("customer.browseRestaurants")}
       </Link>
-      <div className="plate relative mx-auto mt-7 w-[min(340px,88%)] md:mt-[1.8vw] md:w-[min(60vw,1080px)]">
+      <div className="plate show relative mx-auto mt-7 w-[min(340px,88%)] md:mt-[1.8vw] md:w-[min(60vw,1080px)]">
         <span
           aria-hidden="true"
           className="absolute inset-x-[2%] -bottom-[2%] -z-10 h-[13%] rounded-[50%] bg-black/45 blur-xl"
@@ -164,13 +164,15 @@ export function HungryBand() {
           src={FOOD_ART.fries}
           alt=""
           loading="lazy"
-          className="absolute bottom-[8%] right-[1%] w-[37%] rotate-[7deg] md:right-[3%] md:w-[29%]"
+          style={{ "--x": "-55%" }}
+          className="spread absolute bottom-[8%] right-[1%] w-[37%] rotate-[7deg] md:right-[3%] md:w-[29%]"
         />
         <img
           src={FOOD_ART.samosa}
           alt=""
           loading="lazy"
-          className="absolute bottom-[5%] left-0 w-[42%] md:w-[36%]"
+          style={{ "--x": "55%" }}
+          className="spread absolute bottom-[5%] left-0 w-[42%] md:w-[36%]"
         />
         <Sparks className="left-[22%] top-[2%] !h-8 !w-8 -scale-x-100 max-md:hidden md:!h-[4vw] md:!w-[4vw]" />
         <img

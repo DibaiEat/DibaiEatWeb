@@ -32,6 +32,7 @@ function whyNotNow(restaurant, t) {
   return restaurant.hasMenu === false ? t("customer.menuComingSoon") : null;
 }
 
+/** Pictures of restaurants are 3:2, like the drawn shops, so nothing of the board is cut off. */
 export function RestaurantCard({ restaurant, currency, isFavorite = false, onToggleFavorite }) {
   const t = useT();
   const cuisines = (restaurant.cuisines ?? []).slice(0, 3).join(" • ");
@@ -52,15 +53,12 @@ export function RestaurantCard({ restaurant, currency, isFavorite = false, onTog
         {cover ? (
           <Image
             source={{ uri: cover }}
-            className="h-36 w-full bg-ink-100 [object-position:50%_25%] !transition-transform !duration-500 group-hover:scale-105 md:h-[clamp(150px,13.4vw,230px)]"
+            className="aspect-[3/2] w-full bg-ink-100 !transition-transform !duration-500 group-hover:scale-105"
             resizeMode="cover"
             accessibilityIgnoresInvertColors
           />
         ) : (
-          <ShopCover
-            restaurant={restaurant}
-            className="h-36 w-full md:h-[clamp(150px,13.4vw,230px)]"
-          />
+          <ShopCover restaurant={restaurant} className="aspect-[3/2] w-full" />
         )}
         {/* only when delivered orders of the last 30 days show it */}
         {restaurant.popularRank ? (
@@ -170,13 +168,12 @@ export function RestaurantTile({ restaurant, isFavorite = false, onToggleFavorit
         {cover ? (
           <Image
             source={{ uri: cover }}
-            style={{ width: "100%", height: 108 }}
-            className="bg-ink-100"
+            className="aspect-[3/2] w-full bg-ink-100"
             resizeMode="cover"
             accessibilityIgnoresInvertColors
           />
         ) : (
-          <ShopCover restaurant={restaurant} className="h-[108px] w-full" />
+          <ShopCover restaurant={restaurant} className="aspect-[3/2] w-full" />
         )}
         {notNow ? (
           <View className="absolute inset-x-0 bottom-0 items-center bg-black/70 py-1">
@@ -262,7 +259,7 @@ export function RestaurantRow({ restaurant, isFavorite, onToggleFavorite }) {
         elevation: 3,
       }}
     >
-      <View className="h-[112px] w-[104px] overflow-hidden rounded-2xl md:h-[190px] md:w-full md:rounded-[22px]">
+      <View className="h-[112px] w-[104px] overflow-hidden rounded-2xl md:aspect-[3/2] md:h-auto md:w-full md:rounded-[22px]">
         {cover ? (
           <Image
             source={{ uri: cover }}

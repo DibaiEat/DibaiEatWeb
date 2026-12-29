@@ -1,13 +1,7 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { parseEnv } from "../../src/server/config/env.js";
-import { vi } from "vitest";
 import { buildTestApp } from "./helpers.js";
-
-/** An auth client that records mail requests (buildTestApp hands back what it was given). */
-const fakeAuthClient = () => ({
-  auth: { signInWithOtp: vi.fn(async () => ({ data: {}, error: null })) },
-});
 
 /** The dev-only fixed sign-in code: on only when configured, only for listed test accounts. */
 const DEV = { DEV_FIXED_OTP: "654321", DEV_FIXED_OTP_EMAILS: ["tester@example.com"] };
@@ -74,24 +68,27 @@ describe("dev fixed sign-in code: sending the code", () => {
       .send({ email: "tester@example.com", app: "customer", ...body });
 
   it("sends no email for a listed test account, but still answers as usual", async () => {
-    const { app, authClient } = buildTestApp({ env: DEV, authClient: fakeAuthClient() });
+    const { app, mailer } = buildTestApp({ env: DEV });
     const res = await sendCode(app, {});
     expect(res.status).toBe(202);
     expect(res.body).toEqual({ ok: true });
-    expect(authClient.auth.signInWithOtp).not.toHaveBeenCalled();
+    expect(mailer.send).not.toHaveBeenCalled();
   });
 
   it("still sends the email for everyone else, and for the admin website", async () => {
-    const { app, authClient } = buildTestApp({ env: DEV, authClient: fakeAuthClient() });
+    const { app, mailer } = buildTestApp({
+      env: DEV,
+      rpc: async () => ({ data: [{ id: "x", role: "super_admin" }], error: null }),
+    });
     await sendCode(app, { email: "someone-else@example.com" });
     await sendCode(app, { app: "admin" });
-    expect(authClient.auth.signInWithOtp).toHaveBeenCalledTimes(2);
+    expect(mailer.send).toHaveBeenCalledTimes(2);
   });
 
   it("sends the email as normal when the dev code is not configured", async () => {
-    const { app, authClient } = buildTestApp({ authClient: fakeAuthClient() });
+    const { app, mailer } = buildTestApp();
     await sendCode(app, {});
-    expect(authClient.auth.signInWithOtp).toHaveBeenCalledTimes(1);
+    expect(mailer.send).toHaveBeenCalledTimes(1);
   });
 });
 

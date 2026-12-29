@@ -67,7 +67,7 @@ export function Button({
 /** `icon`: a picture in front of the text; such a field is also taller. */
 export function TextField({ label, error, icon, className = "", ...props }) {
   const shape = icon
-    ? "h-[58px] w-full rounded-[20px] border-[1.5px] pl-[54px] pr-4 text-[17px]"
+    ? "h-[58px] w-full rounded-[20px] border-[1.5px] pl-[54px] pr-4 text-[17px] font-semibold placeholder:font-normal"
     : `${props.multiline ? "min-h-[96px] py-3" : "h-12"} rounded-xl border px-4 text-base`;
   const line = icon ? "border-[#F6CDBF] focus:border-brand-500" : "border-ink-100";
   const input = (

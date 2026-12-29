@@ -6,41 +6,25 @@ const otpBody = { email: "Person@Example.com ", app: "customer" };
 
 describe("POST /v1/auth/otp/request", () => {
   it("normalizes the email, answers 202 and only lets people create accounts from the customer and vendor apps", async () => {
-    const { app, authClient } = buildTestApp();
+    const { app, admin, mailer, authClient } = buildTestApp();
     const res = await request(app).post("/v1/auth/otp/request").send(otpBody);
     expect(res.status).toBe(202);
-    expect(authClient.auth.signInWithOtp).toHaveBeenCalledWith({
-      email: "person@example.com",
-      options: { shouldCreateUser: true },
-    });
+    expect(mailer.send.mock.lastCall[0].to).toBe("person@example.com");
 
+    // a new owner signs in first, then registers
     await request(app).post("/v1/auth/otp/request").send({ email: "v@example.com", app: "vendor" });
-    expect(authClient.auth.signInWithOtp).toHaveBeenLastCalledWith({
-      email: "v@example.com",
-      options: { shouldCreateUser: true }, // a new owner signs in first, then registers
-    });
+    expect(mailer.send.mock.lastCall[0].to).toBe("v@example.com");
 
+    // making a code opens the account, so strangers get none on the driver and admin sites
+    admin.auth.admin.generateLink.mockClear();
     for (const [email, appId] of [
       ["d@example.com", "driver"],
       ["a@example.com", "admin"],
     ]) {
       await request(app).post("/v1/auth/otp/request").send({ email, app: appId });
-      expect(authClient.auth.signInWithOtp).not.toHaveBeenCalledWith({
-        email,
-        options: { shouldCreateUser: true },
-      });
     }
-  });
-
-  it("does not reveal whether an account exists (upstream errors still return 202)", async () => {
-    const { app } = buildTestApp({
-      authClient: {
-        auth: { signInWithOtp: async () => ({ error: { status: 400, code: "user_not_found" } }) },
-      },
-    });
-    const res = await request(app).post("/v1/auth/otp/request").send(otpBody);
-    expect(res.status).toBe(202);
-    expect(res.body).toEqual({ ok: true });
+    expect(admin.auth.admin.generateLink).not.toHaveBeenCalled();
+    expect(authClient.auth.signInWithOtp).not.toHaveBeenCalled();
   });
 
   it("rejects bad input and unknown keys", async () => {

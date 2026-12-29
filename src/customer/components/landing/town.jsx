@@ -9,7 +9,12 @@ import { HOME_TOWN } from "@/customer/lib/town";
 import { useTown } from "@/customer/lib/use-delivery-area";
 import { CORNER, SectionHead, Waves } from "./section-head";
 
-const PHONE_PINS = 8;
+const PHONE_PINS = 6;
+
+/** Whether a pin had to leave its place (a few px do not count): then only its line shows the place. */
+const moved = (view, spots, n) =>
+  Boolean(view.pins[n]) &&
+  Math.hypot(view.pins[n].x - spots[n].x, view.pins[n].y - spots[n].y) * view.zoom > 5;
 
 const POINTS = [
   { icon: "storefront", text: "web.pointLocal" },
@@ -56,12 +61,13 @@ export function TownMap({ restaurants }) {
   // Shops stand wall to wall on Railway Road, so the names move apart and a line leads to the place.
   // Worked out for a phone and for a big screen: `box` is the room for the pins, `label` one of them.
   const spots = pins.map((p) => p.at);
+  const width = (least, letter) => pins.map((p) => least + letter * p.name.length);
   const phone = spreadPins(spots.slice(0, PHONE_PINS), {
     box: [165, 260],
-    label: [160, 54],
+    label: [width(60, 6), 54],
     zoom: 0.62,
   });
-  const big = spreadPins(spots, { box: [620, 430], label: [250, 74], zoom: 1.15 });
+  const big = spreadPins(spots, { box: [620, 430], label: [width(86, 9), 74], zoom: 1.15 });
 
   return (
     <section className="town relative isolate overflow-clip bg-[#FFF8EC] text-ink-900">
@@ -94,7 +100,11 @@ export function TownMap({ restaurants }) {
           <path d={STREETS} className="traffic" stroke="#FFB400" strokeWidth="8" />
           <path d={MAIN_ROADS} className="traffic" stroke="#D8201C" strokeWidth="13" />
           <Decor />
-          {[phone, big].map((view, i) => (
+          {/* `up`: px from the point of a pin to the middle of its picture */}
+          {[
+            { ...phone, up: 30 },
+            { ...big, up: 41 },
+          ].map((view, i) => (
             <g
               key={i}
               className={i ? "hidden xl:block" : "xl:hidden"}
@@ -103,11 +113,11 @@ export function TownMap({ restaurants }) {
             >
               {spots.slice(0, view.pins.length).map((p, n) => (
                 <g key={n}>
-                  <path
-                    d={`M${p.x} ${p.y}L${view.pins[n].x} ${view.pins[n].y}`}
-                    strokeOpacity=".6"
-                    strokeDasharray={`${5 / view.zoom} ${5 / view.zoom}`}
-                  />
+                  {moved(view, spots, n) ? (
+                    <path
+                      d={`M${p.x} ${p.y}L${view.pins[n].x} ${view.pins[n].y - view.up / view.zoom}`}
+                    />
+                  ) : null}
                   <circle
                     cx={p.x}
                     cy={p.y}
@@ -139,7 +149,7 @@ export function TownMap({ restaurants }) {
               <svg
                 viewBox="0 0 24 14"
                 aria-hidden="true"
-                className="absolute -bottom-[13px] left-1/2 -z-10 w-5 -translate-x-1/2 xl:-bottom-[17px] xl:w-7"
+                className={`absolute -bottom-[13px] left-1/2 -z-10 w-5 -translate-x-1/2 xl:-bottom-[17px] xl:w-7 ${moved(phone, spots, n) ? "max-xl:hidden" : ""} ${moved(big, spots, n) ? "xl:hidden" : ""}`}
               >
                 <path d="M1 0h22L12 14Z" fill="#D8201C" />
               </svg>

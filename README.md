@@ -37,7 +37,10 @@ Used a new icon name? `npm run icons` rebuilds `public/icons.svg` (dev and build
 4. Mail: set `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` (verified in Brevo), then try it with
    `node --env-file=.env scripts/test-mail.mjs you@example.com`. The website then mails sign-in codes, and news about
    orders (new and cancelled to the restaurant; accepted, declined and cancelled to the customer). The last 60 mails of a
-   day are kept for sign-in codes. If Brevo fails, Supabase sends the code itself (a few an hour).
+   day are kept for sign-in codes. Supabase never sends a mail itself: if Brevo fails, the person is told
+   to try again later and the log says why. `account_not_activated`: ask contact@brevo.com to activate the account.
+   `ip_not_authorised`: switch Brevo's "Authorised IPs" setting off on a host such as Vercel, whose address changes.
+   In Supabase, Authentication, "Email OTP length" must be 6, like the boxes on the page.
    Sign-in by mobile number (optional): switch on Authentication, Providers, Phone in Supabase and enter an SMS
    provider there. The website asks Supabase and offers it to customers within five minutes; no setting here.
    Every SMS costs money: keep Supabase's own SMS limit low. A number and an email are two separate accounts.

@@ -36,13 +36,17 @@ export const EN_STRINGS = Object.freeze({
   "auth.invalidEmail": "Enter a valid email address",
   "auth.otpNote": "We email you a one-time code. No password to remember.",
   "auth.checkEmail": "Check your email",
+  // the word of "auth.checkEmail" on the red stroke
+  "auth.checkEmailWord": "email",
   "auth.codeSentTo": "We sent a code to {{email}}",
-  "auth.code": "Verification code",
+  "auth.codeSentLabel": "We sent a verification code to",
+  "auth.enterCode": "Enter verification code",
   "auth.invalidCode": "Enter the code from your email",
   "auth.tooMany": "Too many attempts. Please wait and try again.",
   "auth.mailUnavailable": "We could not send the email right now. Please try again in a while.",
   "auth.verify": "Verify",
   "auth.resend": "Resend code",
+  "auth.resendIn": "Resend code in {{seconds}}s",
   "auth.resent": "Code sent again",
   "auth.differentEmail": "Use a different email",
 
@@ -1256,6 +1260,7 @@ export const EN_STRINGS = Object.freeze({
   "web.smsNote": "We send a one-time code by SMS. No password to remember.",
   "web.smsUnavailable": "We could not send an SMS right now. Please use your email instead.",
   "web.checkSms": "Check your messages",
+  "web.checkSmsWord": "messages",
   "web.enterSmsCode": "Enter the code from the SMS",
   "web.differentNumber": "Use a different number",
   "web.googleUseEmail":

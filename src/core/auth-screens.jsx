@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Pressable, Text, View, toast } from "@/native";
 import { useI18n, useT } from "@/core/i18n";
 import { Logo } from "@/core/logo";
-import { AuthCard, AuthTitle } from "@/core/auth-split";
+import { AuthCard, AuthTitle, MailBadge, Marked } from "@/core/auth-split";
+import { CODE_LENGTH, CodeField } from "@/core/code-field";
 import { Button, TextField, errorText } from "@/core/ui";
 import { Ionicons } from "@/native/icons";
 
@@ -186,6 +187,65 @@ export function LoginScreen({
   );
 }
 
+/** Seconds before another code may be asked for. */
+const RESEND_AFTER = 60;
+
+/** Seconds left until `until` (a time in ms), counting down. */
+function useSecondsLeft(until) {
+  const [now, setNow] = useState(() => Date.now());
+  const left = Math.min(RESEND_AFTER, Math.max(0, Math.ceil((until - now) / 1000)));
+  const waiting = left > 0;
+  useEffect(() => {
+    setNow(Date.now());
+    if (!waiting) return undefined;
+    // read from the clock, so a tab that slept in the background is right again at once
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, [until, waiting]);
+  return left;
+}
+
+/** The small links under the button. */
+function SmallAction({ icon, title, onPress, disabled }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      onPress={disabled ? undefined : onPress}
+      className={`min-h-[46px] flex-row items-center justify-center gap-2 rounded-full px-4 transition-colors hover:bg-brand-50 ${disabled ? "opacity-50" : ""}`}
+    >
+      <Ionicons name={icon} size={20} color="#C90F14" />
+      <Text className="text-[15px] font-bold text-[#C90F14]">{title}</Text>
+    </Pressable>
+  );
+}
+
+/** "Resend code in 45s" with a ring that empties. */
+function ResendWait({ seconds }) {
+  const t = useT();
+  return (
+    <View className="min-h-[46px] flex-row items-center justify-center gap-2 px-4">
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 -rotate-90" fill="none">
+        <circle cx="12" cy="12" r="9.5" stroke="#F9DAD0" strokeWidth="3.5" />
+        <circle
+          cx="12"
+          cy="12"
+          r="9.5"
+          stroke="#C90F14"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          pathLength={RESEND_AFTER}
+          strokeDasharray={`${seconds} ${RESEND_AFTER}`}
+          className="transition-[stroke-dasharray] duration-1000 ease-linear"
+        />
+      </svg>
+      <Text className="text-[15px] font-semibold tabular-nums text-ink-500">
+        {t("auth.resendIn", { seconds })}
+      </Text>
+    </View>
+  );
+}
+
 /** One-time-code entry screen shared by every app. */
 export function VerifyScreen({ useAuth }) {
   const t = useT();
@@ -197,18 +257,23 @@ export function VerifyScreen({ useAuth }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [resent, setResent] = useState(false);
+  const [wrong, setWrong] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sentAt, setSentAt] = useState(0);
+  const wait = useSecondsLeft(sentAt + RESEND_AFTER * 1000);
   const back = next.next;
 
   useEffect(() => {
     const pending = pendingLogin.get();
     setTo(pending);
+    setSentAt(pendingLogin.sentAt());
     // Opened directly, or in another tab: there is no code to wait for.
     if (!pending) router.replace({ pathname: "/login", params: back ? { next: back } : {} });
   }, [back]);
 
   async function submit() {
-    if (!/^\d{6,10}$/.test(code))
+    if (busy) return undefined;
+    if (code.length !== CODE_LENGTH)
       return setError(t(to?.phone ? "web.enterSmsCode" : "auth.invalidCode"));
     setBusy(true);
     setError(null);
@@ -217,55 +282,83 @@ export function VerifyScreen({ useAuth }) {
       pendingLogin.clear();
       // useMoveOn now leaves this page.
     } catch (e) {
+      setWrong(e?.status >= 400 && e.status < 500 && e.status !== 429);
       toast.error(e?.status === 429 ? t("auth.tooMany") : errorText(e));
     } finally {
       setBusy(false);
     }
   }
 
-  async function resend() {
+  function typeCode(value) {
+    setCode(value);
     setError(null);
+    setWrong(false);
+  }
+
+  async function resend() {
+    setSending(true);
     try {
       await requestOtp(to);
-      setResent(true);
+      pendingLogin.set(to);
+      setSentAt(Date.now());
+      // the code before this one no longer works
+      typeCode("");
       toast.success(t("auth.resent"), t("auth.codeSentTo", { email: to.phone ?? to.email }));
     } catch (e) {
       toast.error(sendError(t, e));
+    } finally {
+      setSending(false);
     }
   }
 
-  if (!to) return <AuthCard />;
+  if (!to) return <AuthCard badge={<MailBadge />} />;
   return (
-    <AuthCard>
+    <AuthCard badge={<MailBadge />}>
       <View>
-        <AuthTitle>{to.phone ? t("web.checkSms") : t("auth.checkEmail")}</AuthTitle>
-        <Text className="mb-7 mt-3 break-words text-center text-base text-ink-700">
-          {t("auth.codeSentTo", { email: to.phone ?? to.email })}
-        </Text>
-        <TextField
-          icon="keypad-outline"
-          label={t("auth.code")}
+        <AuthTitle lean>
+          {to.phone ? (
+            <Marked text={t("web.checkSms")} word={t("web.checkSmsWord")} />
+          ) : (
+            <Marked text={t("auth.checkEmail")} word={t("auth.checkEmailWord")} />
+          )}
+        </AuthTitle>
+        <Text className="mt-4 text-center text-base text-ink-700">{t("auth.codeSentLabel")}</Text>
+        <View className="mb-6 mt-2.5 max-w-full flex-row items-center gap-2.5 self-center rounded-full bg-[#FFE1DC] px-5 py-2.5">
+          <Ionicons name={to.phone ? "call" : "mail"} size={20} color="#D8201C" />
+          <Text className="min-w-0 break-all text-base font-semibold text-[#2A0F0A]">
+            {to.phone ?? to.email}
+          </Text>
+        </View>
+        <CodeField
+          label={t("auth.enterCode")}
           value={code}
-          onChangeText={(v) => setCode(v.replace(/\D/g, ""))}
-          placeholder="123456"
-          keyboardType="number-pad"
-          maxLength={10}
-          autoComplete="one-time-code"
-          textContentType="oneTimeCode"
+          onChange={typeCode}
+          onSubmit={submit}
+          wrong={wrong || Boolean(error)}
           error={error}
-          onSubmitEditing={submit}
         />
-        <Button big title={t("auth.verify")} onPress={submit} loading={busy} />
-        <View className="mt-3">
-          <Button
-            title={resent ? t("auth.resent") : t("auth.resend")}
-            variant="ghost"
-            onPress={resend}
-            disabled={resent}
-          />
-          <Button
+        <Button
+          big
+          icon="checkmark-circle"
+          title={t("auth.verify")}
+          onPress={submit}
+          loading={busy}
+        />
+        <View className="mt-4 flex-row flex-wrap items-center justify-center gap-x-1">
+          {wait > 0 ? (
+            <ResendWait seconds={wait} />
+          ) : (
+            <SmallAction
+              icon="refresh"
+              title={t("auth.resend")}
+              onPress={resend}
+              disabled={sending}
+            />
+          )}
+          <View className="hidden h-7 w-px bg-[#F3CFC4] md:flex" />
+          <SmallAction
+            icon={to.phone ? "call-outline" : "mail-outline"}
             title={t(to.phone ? "web.differentNumber" : "auth.differentEmail")}
-            variant="ghost"
             onPress={() => router.replace({ pathname: "/login", params: next })}
           />
         </View>

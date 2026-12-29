@@ -77,15 +77,19 @@ function Tiles({ categories }) {
     <div className="mt-11 md:mt-7">
       <ul
         ref={row}
-        className="grid grid-cols-4 gap-x-2.5 gap-y-8 px-4 md:flex md:snap-x md:snap-mandatory md:scroll-px-4 md:gap-5 md:overflow-x-auto md:overscroll-x-contain md:pb-6 md:pt-5 md:[scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="show grid grid-cols-4 gap-x-2.5 gap-y-8 px-4 md:flex md:snap-x md:snap-mandatory md:scroll-px-4 md:gap-5 md:overflow-x-auto md:overscroll-x-contain md:pb-6 md:pt-5 md:[scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {categories.slice(0, 15).map((c, i) => (
           // a phone shows two rows; the rest is one tap away behind "More"
-          <li key={c.id} className={`${i > 6 ? "max-md:hidden" : ""} ${CELL}`}>
+          <li
+            key={c.id}
+            className={`grow-in ${i > 6 ? "max-md:hidden" : ""} ${CELL}`}
+            style={{ "--i": i % 8 }}
+          >
             <Tile name={c.name} imageUrl={c.imageUrl} index={i} />
           </li>
         ))}
-        <li className={CELL}>
+        <li className={`grow-in ${CELL}`} style={{ "--i": 7 }}>
           <Link href="/search" className={`${TILE} bg-gradient-to-b from-[#7A1216] to-[#4A0A0D]`}>
             <span className="absolute inset-x-0 bottom-[34%] top-0 flex items-center justify-center text-white">
               <Ionicons
@@ -128,7 +132,7 @@ function Meal() {
   return (
     <div
       aria-hidden="true"
-      className="relative mx-auto mb-9 mt-5 aspect-[1.86] w-[88%] max-w-[420px] md:mb-[4vw] md:mt-0 md:w-[min(46vw,780px)] md:max-w-none"
+      className="show relative mx-auto mb-9 mt-5 aspect-[1.86] w-[88%] max-w-[420px] md:mb-[4vw] md:mt-0 md:w-[min(46vw,780px)] md:max-w-none"
     >
       <Table dish={TABLE} />
       <Sparks className="-left-[2%] top-0 !h-9 !w-9 -scale-x-100 md:!h-14 md:!w-14" />
@@ -137,19 +141,21 @@ function Meal() {
         src="/food/cola.webp"
         alt=""
         loading="lazy"
-        className="absolute bottom-[7%] left-[7%] h-[88%] object-contain"
+        className="drop absolute bottom-[7%] left-[7%] h-[88%] object-contain"
+        style={{ "--i": 1, "--turn": "-24deg" }}
       />
       <img
         src="/food/fries.webp"
         alt=""
         loading="lazy"
-        className="absolute bottom-[3%] right-[5%] h-[78%] object-contain"
+        className="drop absolute bottom-[3%] right-[5%] h-[78%] object-contain"
+        style={{ "--i": 2, "--turn": "28deg" }}
       />
       <img
         src="/food/big/burger-sm.webp"
         alt=""
         loading="lazy"
-        className="absolute bottom-0 left-[23%] w-[50%]"
+        className="drop absolute bottom-0 left-[23%] w-[50%]"
       />
       <span className="absolute -left-[7%] top-[52%] hidden w-[7%] animate-bob md:block">
         <Bit kind="onion" />
@@ -174,7 +180,7 @@ export function Craving({ categories, city }) {
         size="h-[260px] w-[74vw] md:h-[clamp(360px,37vw,680px)] md:w-[54vw]"
       />
       <div className="px-4 md:flex md:items-center md:justify-between md:gap-6">
-        <div className="rise md:w-[44%]">
+        <div className="rise show md:w-[44%]">
           {city ? <Badge icon="ribbon">{t("web.heroBadge", { city })}</Badge> : null}
           <SectionHead still italic big title={t("web.pickMood")} />
           <p className="mt-4 max-w-md text-[15px] leading-6 text-ink-500 md:mt-5 md:text-[clamp(17px,1.45vw,23px)] md:leading-[1.45]">
@@ -183,7 +189,7 @@ export function Craving({ categories, city }) {
           <div className="mt-5 flex flex-wrap gap-3 md:mt-7 md:gap-5">
             <Link
               href="/restaurants"
-              className={`${BUTTON} bg-gradient-to-b from-[#E8332B] to-[#C1121A] text-white shadow-lg shadow-brand-600/30`}
+              className={`${BUTTON} shine bg-gradient-to-b from-[#E8332B] to-[#C1121A] text-white shadow-lg shadow-brand-600/30`}
             >
               {t("customer.orderNow")}
             </Link>

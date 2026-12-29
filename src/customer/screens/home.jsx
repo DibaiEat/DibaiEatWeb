@@ -85,7 +85,7 @@ function Nearby({ data, city, filters, onClearFilters }) {
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}
-            contentContainerClassName={TILES}
+            contentContainerClassName={`grow-row ${TILES}`}
           >
             {dishes.map((d, i) => (
               <DishCard key={d.id} dish={d} currency={currency} index={i} />
@@ -106,7 +106,7 @@ function Nearby({ data, city, filters, onClearFilters }) {
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}
-            contentContainerClassName={TILES}
+            contentContainerClassName={`grow-row ${TILES}`}
           >
             {sortRestaurants("popular", restaurants)
               .slice(0, 10)
@@ -122,7 +122,13 @@ function Nearby({ data, city, filters, onClearFilters }) {
         </Band>
       ) : null}
 
-      <Band wide={WRAP}>
+      <Band
+        wide={WRAP}
+        crumbs={[
+          ["mint", "-left-3 top-[34%] w-12 md:left-[.6%] md:w-[5vw]"],
+          ["onion", "-right-3 top-[66%] w-12 md:right-[.6%] md:w-[5vw]"],
+        ]}
+      >
         <Waves size={CORNER} />
         <SectionHead
           badge={t("web.exploreRestaurants")}

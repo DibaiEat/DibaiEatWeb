@@ -23,7 +23,7 @@ const ORDER = {
 };
 
 function setup({ sent = { ok: true }, users = [], rows = [], emails, order = ORDER } = {}) {
-  const mailer = { send: vi.fn(async () => sent) };
+  const mailer = sent ? { send: vi.fn(async () => sent) } : undefined;
   const signInWithOtp = vi.fn(async () => ({ data: {}, error: null }));
   const generateLink = vi.fn(async () => ({
     data: { properties: { email_otp: "482913" } },
@@ -77,18 +77,36 @@ describe("sign-in codes through our own mailer", () => {
     expect(signInWithOtp).not.toHaveBeenCalled();
   });
 
-  it("lets Supabase send it when our mailer fails", async () => {
-    const { ask, signInWithOtp } = setup({ sent: { ok: false, reason: "no_credits" } });
-    expect((await ask("a@example.com")).status).toBe(202);
-    expect(signInWithOtp).toHaveBeenCalledTimes(1);
+  it("says that the mail could not be sent, and never lets Supabase write to anybody", async () => {
+    for (const reason of ["no_credits", "account_not_activated"]) {
+      const { ask, signInWithOtp } = setup({ sent: { ok: false, reason } });
+      const res = await ask("a@example.com");
+      expect(res.status).toBe(503);
+      expect(res.body.error.code).toBe("mail_unavailable");
+      expect(JSON.stringify(res.body)).not.toContain(reason);
+      expect(signInWithOtp).not.toHaveBeenCalled();
+    }
+    const { ask, generateLink, signInWithOtp } = setup();
+    generateLink.mockResolvedValue({ data: null, error: { status: 422 } });
+    expect((await ask("a@example.com")).body.error.code).toBe("mail_unavailable");
+    expect(signInWithOtp).not.toHaveBeenCalled();
   });
 
-  it("says that the mail could not be sent when both fail, and does not blame the person", async () => {
-    const { ask, signInWithOtp } = setup({ sent: { ok: false, reason: "http_403" } });
-    signInWithOtp.mockResolvedValue({ data: {}, error: { status: 429 } });
-    const res = await ask("a@example.com");
-    expect(res.status).toBe(503);
-    expect(res.body.error.code).toBe("mail_unavailable");
+  it("without a mailer every address gets the same answer", async () => {
+    const { ask, generateLink, signInWithOtp } = setup({ sent: null });
+    for (const appId of ["customer", "driver"]) {
+      const res = await ask("a@example.com", appId);
+      expect(res.body.error.code).toBe("mail_unavailable");
+    }
+    expect(generateLink).not.toHaveBeenCalled();
+    expect(signInWithOtp).not.toHaveBeenCalled();
+  });
+
+  it("a failed mail on the driver site does not reveal that the account exists", async () => {
+    const { ask } = setup({ sent: { ok: false, reason: "http_500" }, users: [{ id: IDS.driver }] });
+    const known = await ask("d@example.com", "driver");
+    expect(known.status).toBe(202);
+    expect(known.body).toEqual({ ok: true });
   });
 
   it("opens no account for an unknown address on the driver and admin sites, and does not say so", async () => {
@@ -203,6 +221,26 @@ describe("Brevo", () => {
     expect(await brevo(down).send(mail)).toEqual({ ok: false, reason: "unreachable" });
   });
 
+  it("says when Brevo does not know the server's address, or has not activated the account", async () => {
+    const refuse = (message, status) => async () =>
+      new Response(JSON.stringify({ message }), { status });
+    const send = (message, status = 401) =>
+      createBrevo({
+        apiKey: "k",
+        senderEmail: "s@example.com",
+        senderName: "DEat",
+        fetchImpl: refuse(message, status),
+      }).send({ to: "a@example.com", subject: "s", html: "h", text: "t" });
+    expect(await send("We have detected you are using an unrecognised IP address 1.2.3.4")).toEqual({
+      ok: false,
+      reason: "ip_not_authorised",
+    });
+    expect(await send("Key not found")).toEqual({ ok: false, reason: "http_401" });
+    const inactive = "Unable to send email. Your SMTP account is not yet activated.";
+    expect(await send(inactive, 403)).toEqual({ ok: false, reason: "account_not_activated" });
+    expect(await send("Forbidden", 403)).toEqual({ ok: false, reason: "http_403" });
+  });
+
   it("needs a sender with its key, and stays off while the key is missing", () => {
     const base = {
       SUPABASE_URL: "https://x.supabase.co",
@@ -224,5 +262,13 @@ describe("Brevo", () => {
       BREVO_SENDER_EMAIL: "s@example.com",
     });
     expect(env.BREVO_SENDER_NAME).toBe("DEat");
+    // pasted into a dashboard with quotes and a line break
+    const messy = parseEnv({
+      ...base,
+      BREVO_API_KEY: `"${"k".repeat(30)}"\n`,
+      BREVO_SENDER_EMAIL: " 's@example.com' ",
+    });
+    expect(messy.BREVO_API_KEY).toBe("k".repeat(30));
+    expect(messy.BREVO_SENDER_EMAIL).toBe("s@example.com");
   });
 });

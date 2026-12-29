@@ -11,7 +11,8 @@ export default function Verify() {
   const city = useTown();
   return (
     <AuthSplit
-      image="/art/mail.webp"
+      image="/art/mail-key.webp"
+      ownPlate
       title={t("web.heroLine", { city })}
       gold={t("web.heroGold", { city })}
       line={t("web.heroUnder")}

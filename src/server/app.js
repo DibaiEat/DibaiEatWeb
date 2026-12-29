@@ -164,7 +164,7 @@ export function createApp({
   expoPush,
   monitor,
   verifyGoogle, // checks Google's ID tokens; without it "Continue with Google" is off
-  mailer, // Brevo; without it Supabase sends the sign-in codes and orders send no mail
+  mailer, // Brevo; without it nobody can sign in with an emailed code, and orders send no mail
   phoneSignIn = async () => false, // whether Supabase can send sign-in codes by SMS
   cookiePath = "/v1/auth", // the website mounts this API under /api
 }) {
@@ -271,6 +271,11 @@ export function createApp({
     logger.warn(
       { accounts: devOtp.emails.length },
       "DEV fixed sign-in code is ON for test accounts: never use this setup in production",
+    );
+  }
+  if (!mailer && env.NODE_ENV === "production") {
+    logger.warn(
+      "Brevo is OFF (BREVO_API_KEY is not set): no sign-in codes and no order mails are sent",
     );
   }
   const auth = createAuthService({ ...supabase, devOtp, phoneSignIn, mailer, verifyGoogle });

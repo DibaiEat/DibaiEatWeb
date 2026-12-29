@@ -48,7 +48,7 @@ export function Sparks({ className = "", color = "#FFC21A" }) {
     <svg
       viewBox="0 0 40 40"
       aria-hidden="true"
-      className={`pointer-events-none absolute h-[.72em] w-[.72em] ${className}`}
+      className={`sparks pointer-events-none absolute h-[.72em] w-[.72em] ${className}`}
       stroke={color}
       strokeWidth="5"
       strokeLinecap="round"
@@ -87,7 +87,7 @@ export function SectionHead({
 }) {
   return (
     <div
-      className={`${still ? "" : "rise"} relative isolate ${center ? "text-center" : "flex items-end justify-between gap-3"} ${className}`}
+      className={`${still ? "" : "rise"} show relative isolate ${center ? "text-center" : "flex items-end justify-between gap-3"} ${className}`}
     >
       <div className={center ? "" : "min-w-0"}>
         {badge ? (
@@ -155,11 +155,29 @@ export function Waves({ side = "right", className = "top-0", size = WAVE }) {
   );
 }
 
+/**
+ * Pieces of food that tumble down behind a section while the page scrolls. Decoration only.
+ * `crumbs`: a list of [picture in public/food/bits, its place and width as classes].
+ */
+function Crumbs({ crumbs }) {
+  return crumbs.map(([kind, place], i) => (
+    <img
+      key={kind}
+      src={`/food/bits/${kind}.webp`}
+      alt=""
+      loading="lazy"
+      className={`crumb pointer-events-none absolute -z-10 ${place}`}
+      style={{ "--spin": i % 2 ? "-80deg" : "80deg" }}
+    />
+  ));
+}
+
 /** A part of the home page: full width, so the waves reach the edge of the screen. */
-export function Band({ waves, wavesClass, wide = "wide", children }) {
+export function Band({ waves, wavesClass, wide = "wide", crumbs = [], children }) {
   return (
-    <section className="relative isolate overflow-clip pb-8 pt-9 md:pb-12 md:pt-[72px]">
+    <section className="show relative isolate overflow-clip pb-8 pt-9 md:pb-12 md:pt-[72px]">
       {waves ? <Waves side={waves} className={wavesClass} /> : null}
+      <Crumbs crumbs={crumbs} />
       <div className={wide}>{children}</div>
     </section>
   );

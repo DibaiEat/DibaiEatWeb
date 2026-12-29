@@ -13,6 +13,12 @@ const smsUnavailable = () =>
     "sms_unavailable",
     "We could not send an SMS right now. Please use your email instead.",
   );
+const mailUnavailable = () =>
+  new AppError(
+    503,
+    "mail_unavailable",
+    "We could not send the email right now. Please try again in a while.",
+  );
 const invalidCode = () => new AppError(401, "invalid_credentials", "Invalid or expired code");
 
 /** True when Supabase itself failed (unreachable or 5xx): it says nothing about the credentials. */
@@ -28,7 +34,8 @@ const authUnavailable = () =>
  * Passwordless auth (email OTP + Google) proxied through our API so we control rate limits,
  * per-app role checks and audit. Apps never talk to Supabase Auth directly for sign-in.
  *
- * With a `mailer` (Brevo) we send the emailed code ourselves; Supabase still makes and checks it.
+ * Codes are emailed by our own `mailer` (Brevo) only. Supabase makes and checks them but never writes to
+ * anybody: when our mailer fails the person is told so.
  * `verifyGoogle` checks Google's ID tokens here, so Google need not be set up in Supabase.
  * `phoneSignIn` tells whether Supabase can send codes by SMS right now.
  *
@@ -86,24 +93,34 @@ export function createAuthService({
 
   /**
    * Sends the code with our own mailer. Supabase makes the code (and the account, for somebody new).
-   * @returns {Promise<boolean>} false when it did not go out and Supabase should try itself
+   * `mayCreate`: every address may sign up, so telling about a failure reveals nothing. On the driver and
+   * admin sites a failure that only a known address can have is logged, but not told.
    */
   async function mailCode(email, mayCreate, log) {
+    if (!mailer) {
+      log?.error("sign-in code not sent: BREVO_API_KEY is not set");
+      throw mailUnavailable();
+    }
     if (!mayCreate) {
       // generateLink would open an account for an unknown address: drivers and admins never get one here.
       const found = await admin.rpc("find_user_by_email", { p_email: email });
-      if (found.error) return false;
-      if (!found.data?.length) return true; // nobody to write to, and nobody is told
+      if (found.error) throw authUnavailable();
+      if (!found.data?.length) return; // nobody to write to, and nobody is told
     }
     const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
     const code = data?.properties?.email_otp;
     if (error || !code) {
-      log?.warn({ status: error?.status, code: error?.code }, "could not make a sign-in code");
-      return false;
+      log?.error({ status: error?.status, code: error?.code }, "could not make a sign-in code");
+      if (mayCreate) throw isOutage(error) ? authUnavailable() : mailUnavailable();
+      return;
+    }
+    if (code.length !== 6) {
+      log?.error({ digits: code.length }, 'the sign-in page takes 6 digits: set "Email OTP length"');
     }
     const sent = await mailer.send({ to: email, ...codeMail(code) });
-    if (!sent.ok) log?.warn({ reason: sent.reason }, "sign-in code not sent by our mailer");
-    return sent.ok;
+    if (sent.ok) return;
+    log?.error({ reason: sent.reason }, "sign-in code not sent by our mailer");
+    if (mayCreate) throw mailUnavailable();
   }
 
   /** Nothing here says whether the number has an account: every number may sign up. */
@@ -144,35 +161,14 @@ export function createAuthService({
      */
     async requestOtp({ email, phone, app }, log) {
       if (phone) return requestSms(phone, log);
-      // DEV ONLY: a listed test account signs in with the fixed code, so no email is sent at all
-      // (Supabase limits how many emails it sends per hour). Same answer as always.
+      // DEV ONLY: a listed test account signs in with the fixed code, so no email is sent at all.
+      // Same answer as always.
       if (devOtp && app !== "admin" && devOtp.emails.includes(email)) {
         log?.warn({ app }, "dev fixed sign-in code: email not sent");
         return;
       }
       const mayCreate = app === "customer" || app === "vendor";
-      if (mailer && (await mailCode(email, mayCreate, log))) return;
-      const { error } = await getAuthClient().auth.signInWithOtp({
-        email,
-        options: { shouldCreateUser: mayCreate },
-      });
-      if (error) {
-        if (error.status === 429) {
-          // Our mailer failed and Supabase has no mails left: that is our fault, not "too many attempts".
-          if (mailer) {
-            throw new AppError(
-              503,
-              "mail_unavailable",
-              "We could not send the email right now. Please try again in a while.",
-            );
-          }
-          throw new AppError(429, "rate_limited", "Too many requests, try again later");
-        }
-        log?.warn({ status: error.status, code: error.code }, "otp request failed");
-        // Only when Supabase cannot be reached at all. Other failures stay silent: a mail error can
-        // happen for existing accounts only, and reporting it would reveal which emails exist.
-        if (error.name === "AuthRetryableFetchError") throw authUnavailable();
-      }
+      await mailCode(email, mayCreate, log);
     },
 
     async verifyOtp({ email, phone, token, app }, log) {

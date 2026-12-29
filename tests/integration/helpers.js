@@ -63,6 +63,7 @@ export const fakeImagekit = () => ({
  *  - userDb / adminDb: custom fakeDb() instances for user-scoped / service-role queries
  */
 export function buildTestApp({
+  mailer = { send: vi.fn(async () => ({ ok: true })) },
   appMetadata = {},
   authClient,
   targetUser,
@@ -200,6 +201,7 @@ export function buildTestApp({
     razorpay,
     expoPush,
     verifyGoogle,
+    mailer,
     supabase: { admin, getAuthClient: () => authClient ?? defaultAuthClient, getUserClient },
   });
 
@@ -207,6 +209,7 @@ export function buildTestApp({
     app,
     calls,
     admin,
+    mailer,
     imagekit,
     authClient: authClient ?? defaultAuthClient,
     getUserClient,

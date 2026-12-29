@@ -18,7 +18,7 @@ const FACTS = [
 export function Facts() {
   const t = useT();
   return (
-    <ul className="mx-4 mt-2 grid grid-cols-2 gap-x-3 gap-y-4 rounded-[26px] border border-white bg-[#FFEFE8] p-4 shadow-lg shadow-brand-600/[.07] md:mt-6 md:gap-y-6 md:rounded-[44px] md:px-[2.4vw] md:py-6 lg:grid-cols-4">
+    <ul className="show mx-4 mt-2 grid grid-cols-2 gap-x-3 gap-y-4 rounded-[26px] border border-white bg-[#FFEFE8] p-4 shadow-lg shadow-brand-600/[.07] md:mt-6 md:gap-y-6 md:rounded-[44px] md:px-[2.4vw] md:py-6 lg:grid-cols-4">
       {FACTS.map((f, i) => (
         <li
           key={f.title}
@@ -28,7 +28,8 @@ export function Facts() {
             name={f.icon}
             size={30}
             color="#D8201C"
-            className="shrink-0 max-md:!h-6 max-md:!w-6"
+            className="stamp shrink-0 max-md:!h-6 max-md:!w-6"
+            style={{ "--i": i }}
           />
           <span className="min-w-0">
             <span className="block text-[13px] font-extrabold leading-[17px] md:text-[clamp(15px,1.2vw,20px)] md:leading-6">
@@ -111,7 +112,12 @@ function Doodles() {
 export function HowItWorks() {
   const t = useT();
   return (
-    <Band>
+    <Band
+      crumbs={[
+        ["leaf", "-left-3 top-[46%] w-12 md:left-[1%] md:w-[5.5vw]"],
+        ["tomato", "-right-3 top-[62%] w-11 md:right-[1%] md:w-[5vw]"],
+      ]}
+    >
       <Waves side="left" size={CORNER} className="top-0 max-md:-top-10 max-md:!w-[30vw]" />
       <Doodles />
       <SectionHead
@@ -123,7 +129,7 @@ export function HowItWorks() {
       />
       <ol className="stagger mt-12 grid gap-11 md:mt-20 md:grid-cols-3 md:gap-[clamp(28px,3.6vw,66px)] lg:px-[3vw]">
         {STEPS.map((s, i) => (
-          <li key={s.title} className="relative">
+          <li key={s.title} className="show relative">
             {i < STEPS.length - 1 ? (
               <svg
                 viewBox="0 0 80 40"
@@ -142,7 +148,7 @@ export function HowItWorks() {
               </svg>
             ) : null}
             <span
-              className={`absolute left-1/2 top-0 z-10 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-white text-[24px] font-extrabold shadow-lg shadow-black/15 md:h-[84px] md:w-[84px] md:border-[7px] md:text-[38px] ${s.badge}`}
+              className={`stamp corner absolute left-1/2 top-0 z-10 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-white text-[24px] font-extrabold shadow-lg shadow-black/15 md:h-[84px] md:w-[84px] md:border-[7px] md:text-[38px] ${s.badge}`}
             >
               {i + 1}
             </span>
@@ -174,7 +180,7 @@ export function HowItWorks() {
                   src={s.art}
                   alt=""
                   loading="lazy"
-                  className="relative max-h-full max-w-[96%] origin-bottom object-contain transition-transform duration-500 group-hover:scale-105"
+                  className="hop relative max-h-full max-w-[96%] origin-bottom object-contain transition-transform duration-500 group-hover:scale-105"
                 />
               </div>
             </div>
@@ -209,7 +215,7 @@ function Card({
 }) {
   return (
     <div
-      className={`group relative isolate flex min-h-[210px] flex-col items-start justify-center overflow-hidden rounded-[28px] p-5 pr-[42%] shadow-xl shadow-[#C98A1B]/[.12] md:min-h-[clamp(300px,23.5vw,400px)] md:rounded-[44px] md:py-[clamp(20px,1.8vw,32px)] md:pl-[clamp(28px,3.3vw,60px)] md:pr-[46%] ${className}`}
+      className={`show group relative isolate flex min-h-[210px] flex-col items-start justify-center overflow-hidden rounded-[28px] p-5 pr-[42%] shadow-xl shadow-[#C98A1B]/[.12] md:min-h-[clamp(300px,23.5vw,400px)] md:rounded-[44px] md:py-[clamp(20px,1.8vw,32px)] md:pl-[clamp(28px,3.3vw,60px)] md:pr-[46%] ${className}`}
     >
       <svg
         viewBox="0 0 780 375"
@@ -223,7 +229,7 @@ function Card({
         />
       </svg>
       <span
-        className={`flex h-10 w-[52px] items-center justify-center rounded-full shadow-md shadow-black/[.07] md:h-[clamp(44px,3.4vw,58px)] md:w-[clamp(60px,4.6vw,80px)] ${tile}`}
+        className={`stamp flex h-10 w-[52px] items-center justify-center rounded-full shadow-md shadow-black/[.07] md:h-[clamp(44px,3.4vw,58px)] md:w-[clamp(60px,4.6vw,80px)] ${tile}`}
       >
         <Ionicons name={icon} size={30} color="#D8201C" className="max-md:!h-6 max-md:!w-6" />
       </span>
@@ -240,7 +246,7 @@ function Card({
         src={art}
         alt=""
         loading="lazy"
-        className="absolute bottom-[6%] right-[2.5%] max-h-[70%] w-[38%] max-w-[370px] object-contain object-bottom transition-transform duration-500 group-hover:-rotate-3 group-hover:scale-105 md:right-[4%] md:max-h-[82%] md:w-[39%]"
+        className="swing absolute bottom-[6%] right-[2.5%] max-h-[70%] w-[38%] max-w-[370px] object-contain object-bottom transition-transform duration-500 group-hover:-rotate-3 group-hover:scale-105 md:right-[4%] md:max-h-[82%] md:w-[39%]"
       />
     </div>
   );
@@ -250,7 +256,12 @@ function Card({
 export function Everyday() {
   const t = useT();
   return (
-    <Band>
+    <Band
+      crumbs={[
+        ["cheese", "-right-3 top-[24%] w-11 md:right-[1%] md:w-[5vw]"],
+        ["chilli", "-left-3 top-[60%] w-11 md:left-[1%] md:w-[4.5vw]"],
+      ]}
+    >
       <Waves side="left" size={CORNER} className="top-0 max-md:-top-10 max-md:!w-[30vw]" />
       <SectionHead center lean title={t("web.everydayTitle")} />
       <div className="stagger mt-7 grid gap-4 md:mt-11 md:grid-cols-2 md:gap-[clamp(20px,1.9vw,34px)]">
@@ -339,7 +350,7 @@ function Partner({ icon, tag, title, text, href, action, className, hill, childr
   const To = href.startsWith("/vendor") ? "a" : Link;
   return (
     <div
-      className={`group relative isolate flex min-h-[340px] flex-col items-start overflow-hidden rounded-[28px] p-5 shadow-xl shadow-[#C98A1B]/[.14] md:min-h-[clamp(330px,28.5vw,490px)] md:justify-center md:rounded-[44px] md:p-[clamp(26px,2.4vw,44px)] md:pr-[51%] ${className}`}
+      className={`show group relative isolate flex min-h-[340px] flex-col items-start overflow-hidden rounded-[28px] p-5 shadow-xl shadow-[#C98A1B]/[.14] md:min-h-[clamp(330px,28.5vw,490px)] md:justify-center md:rounded-[44px] md:p-[clamp(26px,2.4vw,44px)] md:pr-[51%] ${className}`}
     >
       <svg
         viewBox="0 0 880 495"
@@ -400,19 +411,19 @@ export function Partners() {
             src="/art/shop.webp"
             alt=""
             loading="lazy"
-            className="absolute -z-10 opacity-90 max-md:hidden md:-right-[2%] md:bottom-[13%] md:w-[36%]"
+            className="swing absolute -z-10 opacity-90 max-md:hidden md:-right-[2%] md:bottom-[13%] md:w-[36%]"
           />
           <img
             src="/art/owner.webp"
             alt=""
             loading="lazy"
-            className="absolute bottom-0 right-0 -z-10 max-h-[74%] w-[52%] origin-bottom object-contain object-bottom transition-transform duration-500 group-hover:scale-105 md:right-[10%] md:max-h-[96%] md:w-[43%]"
+            className="hop absolute bottom-0 right-0 -z-10 max-h-[74%] w-[52%] origin-bottom object-contain object-bottom transition-transform duration-500 group-hover:scale-105 md:right-[10%] md:max-h-[96%] md:w-[43%]"
           />
           <img
             src="/art/cloche.webp"
             alt=""
             loading="lazy"
-            className="absolute -bottom-[3%] right-[41%] -z-10 w-[24%] transition-transform duration-500 group-hover:-translate-y-2 group-hover:-rotate-6 max-md:hidden md:right-[45%] md:w-[19%]"
+            className="hop absolute -bottom-[3%] right-[41%] -z-10 w-[24%] transition-transform duration-500 group-hover:-translate-y-2 group-hover:-rotate-6 max-md:hidden md:right-[45%] md:w-[19%]"
           />
           <Sparks className="right-[46%] top-[12%] !h-14 !w-14 -scale-x-100 max-md:hidden" />
         </Partner>
@@ -432,7 +443,7 @@ export function Partners() {
             loading="lazy"
             className="absolute right-[3%] top-[4%] -z-10 w-[9%] animate-hover max-md:hidden"
           />
-          <div className="absolute bottom-0 right-0 -z-10 w-[56%] origin-bottom transition-transform duration-500 group-hover:scale-105 md:right-[1%] md:w-[320px] lg:w-[min(49%,440px)]">
+          <div className="swing absolute bottom-0 right-0 -z-10 w-[56%] origin-bottom transition-transform duration-500 group-hover:scale-105 md:right-[1%] md:w-[320px] lg:w-[min(49%,440px)]">
             <img src="/art/partner.webp" alt="" loading="lazy" className="w-full" />
             <BagLogo />
           </div>
@@ -475,13 +486,13 @@ export function Questions() {
             <img src="/art/support.webp" alt="" loading="lazy" className="w-full" />
           </div>
         </div>
-        <div className="mt-7 space-y-3 md:mt-2 md:space-y-[clamp(12px,1.05vw,18px)]">
+        <div className="stagger mt-7 space-y-3 md:mt-2 md:space-y-[clamp(12px,1.05vw,18px)]">
           {QUESTIONS.map((art, i) => (
             <details
               key={art}
               name="questions"
               open={i === 0}
-              className="group rounded-[22px] border-2 border-transparent bg-white shadow-lg shadow-[#C98A1B]/10 transition-[background-color,border-color,box-shadow] duration-300 open:border-brand-600 open:bg-gradient-to-br open:from-[#FFE4E4] open:to-[#FFF1F0] hover:shadow-xl md:rounded-[30px]"
+              className="answer group rounded-[22px] border-2 border-transparent bg-white shadow-lg shadow-[#C98A1B]/10 transition-[background-color,border-color,box-shadow] duration-300 open:border-brand-600 open:bg-gradient-to-br open:from-[#FFE4E4] open:to-[#FFF1F0] hover:shadow-xl md:rounded-[30px]"
             >
               <summary className="flex min-h-[76px] cursor-pointer list-none items-center gap-3 p-3 text-[15px] font-bold leading-[21px] md:min-h-[clamp(84px,6.2vw,108px)] md:gap-6 md:px-[clamp(20px,2vw,36px)] md:text-[clamp(18px,1.5vw,26px)] md:leading-[1.35] [&::-webkit-details-marker]:hidden">
                 <img

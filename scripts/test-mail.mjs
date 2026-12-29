@@ -18,8 +18,9 @@ const brevo = createBrevo({
 });
 const result = await brevo.send({ to, ...codeMail("123456"), subject: "DEat: test mail" });
 const HELP = {
-  http_401:
-    "The key is wrong, or Brevo blocks this computer's IP address (Security, Authorised IPs).",
+  http_401: "The key is wrong.",
+  ip_not_authorised: "Brevo blocks this computer's IP address (Security, Authorised IPs).",
+  account_not_activated: "Brevo has not activated the account yet: write to contact@brevo.com.",
   http_400: "Brevo refused the sender or the address. Is the sender verified in Brevo?",
   no_credits: "Today's mails are used up.",
 };
