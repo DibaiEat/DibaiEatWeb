@@ -161,26 +161,33 @@ export default function Wallet() {
                     className={`flex-row items-center py-3 ${i > 0 ? "border-t border-ink-100" : ""}`}
                   >
                     <View
-                      className="h-12 w-12 items-center justify-center rounded-full"
+                      className="h-10 w-10 items-center justify-center rounded-full min-[360px]:h-12 min-[360px]:w-12"
                       style={{ backgroundColor: kind.bg }}
                     >
-                      <Ionicons name={kind.icon} size={24} color={kind.tint} />
+                      <Ionicons name={kind.icon} size={22} color={kind.tint} />
                     </View>
-                    <View className="ml-3 flex-1">
-                      <Text className="text-[16px] font-extrabold text-ink-900">{t(title)}</Text>
-                      {tx.note ? (
-                        <Text className="text-[13px] text-ink-700" numberOfLines={1}>
-                          {tx.note}
+                    <View className="ml-2.5 min-w-0 flex-1 min-[360px]:ml-3">
+                      <View className="flex-row items-baseline justify-between">
+                        <Text className="min-w-0 flex-1 pr-2 text-[clamp(14.5px,4.2vw,16px)] font-extrabold leading-5 text-ink-900">
+                          {t(title)}
                         </Text>
-                      ) : null}
-                    </View>
-                    <View className="items-end">
-                      <Text
-                        className={`text-[17px] font-extrabold ${credit ? "text-green-700" : "text-red-600"}`}
-                      >
-                        {credit ? "+" : "-"} {formatMoney(tx.amountPaise)}
-                      </Text>
-                      <Text className="text-[12.5px] text-ink-700">{clock(tx.createdAt)}</Text>
+                        <Text
+                          className={`shrink-0 !whitespace-nowrap text-[clamp(15px,4.3vw,17px)] font-extrabold ${credit ? "text-green-700" : "text-red-600"}`}
+                        >
+                          {credit ? "+" : "-"} {formatMoney(tx.amountPaise)}
+                        </Text>
+                      </View>
+                      <View className="mt-0.5 flex-row items-baseline justify-between">
+                        <Text
+                          className="min-w-0 flex-1 pr-2 text-[13px] leading-[17px] text-ink-700"
+                          numberOfLines={5}
+                        >
+                          {tx.note ?? ""}
+                        </Text>
+                        <Text className="shrink-0 !whitespace-nowrap text-[12.5px] text-ink-700">
+                          {clock(tx.createdAt)}
+                        </Text>
+                      </View>
                     </View>
                     {tx.orderId ? (
                       <Ionicons

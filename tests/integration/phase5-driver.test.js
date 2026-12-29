@@ -662,6 +662,14 @@ describe("GET /v1/driver/earnings", () => {
     expect(res.body.today).toEqual({ deliveries: 1, feePaise: 5000, distanceM: 2000 });
     expect(res.body.week).toEqual({ deliveries: 2, feePaise: 9000, distanceM: 5000 });
     expect(res.body.month).toEqual({ deliveries: 3, feePaise: 15000, distanceM: 6000 });
+    // the same orders per day: 30 days, today last, days without a delivery included
+    const { daily } = res.body;
+    expect(daily).toHaveLength(30);
+    expect(new Set(daily.map((d) => d.date)).size).toBe(30);
+    expect(daily.at(-1)).toMatchObject({ deliveries: 1, feePaise: 5000 });
+    expect(daily.at(-4)).toMatchObject({ deliveries: 1, feePaise: 4000 });
+    expect(daily.at(-21)).toMatchObject({ deliveries: 1, feePaise: 6000 });
+    expect(daily.at(-2)).toMatchObject({ deliveries: 0, feePaise: 0 });
     const q = db.log.find((s) => s.table === "orders");
     expect(q.filters).toEqual(
       expect.arrayContaining([
@@ -676,5 +684,6 @@ describe("GET /v1/driver/earnings", () => {
     expect((await get(app, "customer-token")).status).toBe(403);
     const res = await get(app);
     expect(res.body.month).toEqual({ deliveries: 0, feePaise: 0, distanceM: 0 });
+    expect(res.body.daily.every((d) => d.deliveries === 0 && d.feePaise === 0)).toBe(true);
   });
 });

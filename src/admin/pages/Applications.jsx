@@ -13,11 +13,13 @@ import {
   Notice,
   PageHeader,
   QueryState,
-  Select,
   Table,
+  Tabs,
+  Who,
+  statusTone,
 } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
-import { dateTime } from "../lib/format.js";
+import { ago, dateTime } from "../lib/format.js";
 import { useAction } from "../lib/hooks.js";
 import { useScope } from "../state/scope.jsx";
 
@@ -58,15 +60,15 @@ function Review({ application: a, onClose, onDone }) {
   const validCoords = validPlace(place);
 
   const row = (label, value) => (
-    <div className="flex justify-between gap-4 py-1 text-sm">
+    <div className="flex justify-between gap-4 py-2.5 text-sm">
       <span className="text-muted">{label}</span>
-      <span className="text-right font-medium">{value || "—"}</span>
+      <span className="min-w-0 break-words text-right font-bold">{value || "—"}</span>
     </div>
   );
 
   return (
     <Modal title={a.name} onClose={onClose}>
-      <div className="divide-y divide-line rounded-xl border border-line px-3 py-1">
+      <div className="mb-4 divide-y divide-line rounded-[20px] border border-line px-4 py-1">
         {row("Applicant", a.applicantEmail)}
         {row("Cuisines", a.cuisines?.join(", "))}
         {row("Address", `${a.addressLine}, ${a.city}${a.pincode ? ` - ${a.pincode}` : ""}`)}
@@ -86,7 +88,7 @@ function Review({ application: a, onClose, onDone }) {
           <Input id={id} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
         )}
       </Field>
-      <div className="flex justify-end gap-2">
+      <div className="form-actions">
         <Button
           variant="danger"
           loading={reject.busy}
@@ -121,51 +123,53 @@ export default function Applications() {
     {
       key: "name",
       header: "Restaurant",
-      render: (a) => (
-        <div>
-          <span className="font-semibold">{a.name}</span>
-          <div className="text-xs text-muted">{a.cuisines?.join(", ")}</div>
-        </div>
-      ),
+      render: (a) => <Who square name={a.name} sub={a.cuisines?.join(", ")} />,
     },
     { key: "who", header: "Applicant", render: (a) => a.applicantEmail ?? "—" },
     { key: "city", header: "City", render: (a) => a.city },
-    { key: "at", header: "Applied", render: (a) => dateTime(a.createdAt) },
+    { key: "at", header: "Applied", render: (a) => ago(a.createdAt) },
     {
       key: "status",
-      header: "Status",
-      render: (a) => (
-        <Badge
-          tone={a.status === "approved" ? "green" : a.status === "pending" ? "amber" : undefined}
-        >
-          {a.status}
-        </Badge>
-      ),
+      header: "",
+      phone: "foot",
+      className: "text-right",
+      render: (a) =>
+        a.status === "pending" ? (
+          // the window opens with a click anywhere on the row
+          <Button className="max-md:w-full">Check</Button>
+        ) : (
+          <span className="capitalize">
+            <Badge tone={statusTone(a.status)}>{a.status}</Badge>
+          </span>
+        ),
     },
   ];
 
   return (
     <>
-      <PageHeader
-        title="Applications"
-        subtitle="Restaurants that signed up in the partner app"
-        actions={
-          <div className="w-56">
-            <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="pending">Waiting for review</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-            </Select>
-          </div>
-        }
-      />
+      <PageHeader title="Applications" subtitle="Restaurants that signed up in the partner app" />
+      <div className="mb-4 flex md:mb-5">
+        <Tabs
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "pending", label: "To check" },
+            { value: "approved", label: "Approved" },
+            { value: "rejected", label: "Rejected" },
+          ]}
+        />
+      </div>
       <Card>
         <QueryState query={list}>
           <Table
             columns={columns}
             rows={list.data?.applications ?? []}
             onRowClick={status === "pending" ? setOpen : undefined}
-            empty="No applications here."
+            empty={
+              status === "pending"
+                ? "No restaurant is waiting for an answer."
+                : "No applications here."
+            }
             emptyIcon="store"
           />
         </QueryState>

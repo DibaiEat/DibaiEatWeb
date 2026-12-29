@@ -287,7 +287,8 @@ export function createApp({
   const banners = createBannersService(services);
   const menu = createMenuService(services);
   const coupons = createCouponsService(supabase);
-  const adminOrders = createAdminOrdersService({ ...supabase, dispatcher });
+  const settlements = createSettlementsService({ admin: supabase.admin, access, settings });
+  const adminOrders = createAdminOrdersService({ ...supabase, dispatcher, settlements });
   const reports = createReportsService({ admin: supabase.admin, settings, access });
   const attention = createAttentionService({ admin: supabase.admin, access });
   const customers = createCustomersService({ admin: supabase.admin });
@@ -320,8 +321,7 @@ export function createApp({
   const orders = createOrdersService(customerServices);
   const subscriptions = createSubscriptionsService({ ...supabase, settings, orders, log: logger });
   app.locals.subscriptionRunner = subscriptions; // server.js starts its periodic loop
-  const vendorOrders = createVendorOrdersService(services);
-  const settlements = createSettlementsService({ admin: supabase.admin, access });
+  const vendorOrders = createVendorOrdersService({ ...services, settlements });
   const drivers = createDriverService({ ...services, settings, settlements });
 
   app.use("/health", createHealthRouter({ admin: supabase.admin }));

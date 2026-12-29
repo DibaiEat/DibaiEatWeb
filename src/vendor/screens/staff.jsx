@@ -75,7 +75,7 @@ export default function Staff() {
   if (gate) return gate;
 
   return (
-    <Screen>
+    <Screen wide>
       <PageHeader title={t("partner.staff")} />
       {staff.isLoading ? (
         <Loading />
@@ -87,75 +87,82 @@ export default function Staff() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 24 }}
         >
-          {staff.data.staff.map((p) => {
-            const owner = p.staffRole === "vendor_owner";
-            return (
-              <Panel key={p.userId} className="mb-2.5 !p-3">
-                <View className="flex-row items-center">
-                  <View className="mr-3 h-11 w-11 items-center justify-center rounded-full bg-brand-50">
-                    <Ionicons
-                      name={owner ? "key-outline" : "person-outline"}
-                      size={20}
-                      color={BRAND}
-                    />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-[15px] font-extrabold text-ink-900">
-                      {p.fullName ?? p.email ?? t("partner.nameNotAddedYet")}
-                      {p.userId === user?.id ? ` ${t("partner.youMark")}` : ""}
-                    </Text>
-                    <Text className="text-[13px] text-ink-500">
-                      {owner ? t("partner.owner") : t("partner.manager")}
-                      {p.fullName && p.email ? ` · ${p.email}` : ""}
-                    </Text>
-                  </View>
-                  {isOwner && !owner ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t("partner.remove", {
-                        value: p.fullName ?? p.email ?? t("partner.thisPerson"),
-                      })}
-                      disabled={remove.isPending}
-                      onPress={() => confirmRemove(p)}
-                      className="h-11 w-11 items-center justify-center active:opacity-60"
-                    >
-                      <Ionicons name="trash-outline" size={20} color="#D92D20" />
-                    </Pressable>
-                  ) : null}
-                </View>
+          <div className="lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-start lg:gap-5">
+            <div className="flex flex-col gap-3">
+              {staff.data.staff.map((p) => {
+                const owner = p.staffRole === "vendor_owner";
+                return (
+                  <Panel key={p.userId} className="!p-3 lg:!p-5">
+                    <View className="flex-row items-center">
+                      <View className="mr-3 h-11 w-11 items-center justify-center rounded-full bg-brand-50">
+                        <Ionicons
+                          name={owner ? "key-outline" : "person-outline"}
+                          size={20}
+                          color={BRAND}
+                        />
+                      </View>
+                      <View className="flex-1">
+                        <Text className="text-[15px] font-extrabold text-ink-900">
+                          {p.fullName ?? p.email ?? t("partner.nameNotAddedYet")}
+                          {p.userId === user?.id ? ` ${t("partner.youMark")}` : ""}
+                        </Text>
+                        <Text className="text-[13px] text-ink-500">
+                          {owner ? t("partner.owner") : t("partner.manager")}
+                          {p.fullName && p.email ? ` · ${p.email}` : ""}
+                        </Text>
+                      </View>
+                      {isOwner && !owner ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={t("partner.remove", {
+                            value: p.fullName ?? p.email ?? t("partner.thisPerson"),
+                          })}
+                          disabled={remove.isPending}
+                          onPress={() => confirmRemove(p)}
+                          className="h-11 w-11 items-center justify-center active:opacity-60"
+                        >
+                          <Ionicons name="trash-outline" size={20} color="#D92D20" />
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  </Panel>
+                );
+              })}
+            </div>
+            {isOwner ? (
+              <Panel className="mt-3 lg:mt-0 lg:!p-6">
+                <Text className="text-[16px] font-extrabold text-ink-900">
+                  {t("partner.addAManager")}
+                </Text>
+                <Text className="mb-3 mt-0.5 text-[13px] text-ink-500">
+                  {t("partner.theySignInToDeatPartner")}
+                </Text>
+                <TextField
+                  label={t("auth.email")}
+                  value={email}
+                  onChangeText={(v) => {
+                    setEmail(v);
+                    setError(null);
+                  }}
+                  error={error}
+                  placeholder="manager@example.com"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  maxLength={254}
+                />
+                <BigButton
+                  title={t("partner.addManager")}
+                  loading={add.isPending}
+                  onPress={submit}
+                />
               </Panel>
-            );
-          })}
-
-          {isOwner ? (
-            <Panel className="mt-3">
-              <Text className="text-[16px] font-extrabold text-ink-900">
-                {t("partner.addAManager")}
+            ) : (
+              <Text className="mt-2 px-1 text-[13px] text-ink-500">
+                {t("partner.onlyTheOwnerCanAddOr")}
               </Text>
-              <Text className="mb-3 mt-0.5 text-[13px] text-ink-500">
-                {t("partner.theySignInToDeatPartner")}
-              </Text>
-              <TextField
-                label={t("auth.email")}
-                value={email}
-                onChangeText={(v) => {
-                  setEmail(v);
-                  setError(null);
-                }}
-                error={error}
-                placeholder="manager@example.com"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                maxLength={254}
-              />
-              <BigButton title={t("partner.addManager")} loading={add.isPending} onPress={submit} />
-            </Panel>
-          ) : (
-            <Text className="mt-2 px-1 text-[13px] text-ink-500">
-              {t("partner.onlyTheOwnerCanAddOr")}
-            </Text>
-          )}
+            )}
+          </div>
         </ScrollView>
       )}
     </Screen>

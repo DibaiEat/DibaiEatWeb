@@ -17,7 +17,7 @@ const TILE_COLORS = [
 const TILE =
   "group relative block aspect-[5/6] rounded-[20px] shadow-lg shadow-black/15 transition-transform duration-300 hover:-translate-y-1.5 active:scale-95 md:aspect-[.96] md:rounded-[34px]";
 const TILE_NAME =
-  "absolute inset-x-1 bottom-1 flex min-h-[34px] items-center justify-center rounded-[16px] bg-[#FFF8EC] px-1 text-center text-[11px] font-extrabold leading-[13px] text-ink-900 md:inset-x-2 md:bottom-2 md:min-h-[clamp(40px,3.3vw,56px)] md:rounded-full md:text-[clamp(13px,1.1vw,18px)] md:leading-[1.15]";
+  "absolute inset-x-1 bottom-1 flex min-h-[34px] items-center justify-center rounded-[16px] bg-[#FFF8EC] px-0.5 text-center text-[clamp(9.5px,3vw,11px)] font-extrabold leading-[13px] text-ink-900 md:inset-x-2 md:bottom-2 md:min-h-[clamp(40px,3.3vw,56px)] md:rounded-full md:text-[clamp(13px,1.1vw,18px)] md:leading-[1.15]";
 
 /** Four in a row on a tablet, eight on a computer. */
 const CELL = "md:w-[calc((100%-60px)/4)] md:shrink-0 md:snap-start lg:w-[calc((100%-140px)/8)]";

@@ -1,5 +1,6 @@
 import { distanceKm } from "@/shared/delivery";
 import { labelInfo } from "@/customer/lib/addresses";
+import { tidyPlace } from "@/customer/lib/town";
 import { ACTIVE_STATUSES, etaLeft, kmText, metresText, rideRange } from "@/customer/lib/format";
 
 /**
@@ -48,7 +49,7 @@ export const STEP_NOTE = {
 export function addressLine(a, t) {
   if (!a) return "";
   const head = a.label ? t(labelInfo(a.label).title) : a.line1;
-  return [head, a.city].filter(Boolean).join(", ") + (a.pincode ? ` \u2013 ${a.pincode}` : "");
+  return [head, tidyPlace(a.city)].filter(Boolean).join(", ") + (a.pincode ? ` \u2013 ${a.pincode}` : "");
 }
 
 /** The time the order entered a status, from its history (or null). */
@@ -84,6 +85,17 @@ export function riderInfo(order, now = Date.now()) {
   };
 }
 
+/** After this long without an answer from the restaurant, a delivery time would only be a guess. */
+const ANSWER_MINUTES = 10;
+
+const minutesSince = (iso, now) => (iso ? (now - Date.parse(iso)) / 60_000 : 0);
+
+/** The restaurant has had the order for a while and has not accepted it yet. */
+export const isUnanswered = (order, now = Date.now()) =>
+  order.status === "placed" &&
+  !isAwaitingPayment(order) &&
+  minutesSince(order.placedAt, now) > ANSWER_MINUTES;
+
 /**
  * The delivery estimate of an order, the same on every screen. Once the rider has the food only the ride
  * is left (from the live position when there is one); before that it is cooking time plus the ride,
@@ -91,10 +103,11 @@ export function riderInfo(order, now = Date.now()) {
  */
 export function orderEta(order, now = Date.now()) {
   if (!ACTIVE_STATUSES.includes(order.status) || isAwaitingPayment(order)) return null;
+  if (isUnanswered(order, now)) return null;
   const km = Number.isFinite(order.distanceM) ? order.distanceM / 1000 : undefined;
   if (order.status === "picked_up") return riderInfo(order, now)?.eta ?? rideRange(km);
   const cooked = order.status === "ready" || order.status === "driver_assigned";
-  const minutesGone = order.placedAt ? (now - Date.parse(order.placedAt)) / 60_000 : 0;
+  const minutesGone = minutesSince(order.placedAt, now);
   return etaLeft(order.restaurant?.avgPrepMinutes, km, cooked ? Infinity : minutesGone);
 }
 

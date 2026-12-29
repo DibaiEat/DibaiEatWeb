@@ -2,23 +2,53 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Button, Card, Field, Input, PageHeader, QueryState, Select } from "../components/ui.jsx";
+import {
+  Button,
+  Card,
+  Choice,
+  Field,
+  Input,
+  PageHeader,
+  QueryState,
+  SwitchRow,
+} from "../components/ui.jsx";
+import { Icon } from "../components/icons.jsx";
 import { api } from "../lib/api.js";
 import { useAction } from "../lib/hooks.js";
 
 const rupees = (paise) => String(paise / 100);
 const toPaise = (r) => Math.round(Number(r) * 100);
 
-function Section({ title, hint, onSave, children }) {
+/** What it is on the left, its fields on the right (below it on a phone). */
+function Section({ icon, title, hint, onSave, children }) {
   const save = useAction(onSave, { done: "Saved. Applied immediately." });
   return (
-    <Card title={title} className="mb-5">
-      {hint ? <p className="mb-3 text-sm text-muted">{hint}</p> : null}
-      {children}
-      <div className="mt-2 flex justify-end">
-        <Button loading={save.busy} onClick={() => save.run()}>
-          Save
-        </Button>
+    <Card className="mb-3 md:mb-5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-4 lg:grid-cols-[290px_minmax(0,1fr)]">
+        <div className="flex gap-3.5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 dark:bg-bg">
+            <Icon name={icon} className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="lean text-lg font-extrabold leading-tight text-title md:text-[21px]">
+              {title}
+            </h2>
+            <p className="mt-1 text-sm text-muted">{hint}</p>
+          </div>
+        </div>
+        <div>
+          {children}
+          <div className="flex justify-end">
+            <Button
+              className="max-md:w-full"
+              aria-label={`Save: ${title}`}
+              loading={save.busy}
+              onClick={() => save.run()}
+            >
+              Save
+            </Button>
+          </div>
+        </div>
       </div>
     </Card>
   );
@@ -79,17 +109,18 @@ export default function Settings() {
       />
 
       <Section
-        title="Tax (VAT / GST)"
+        icon="percent"
+        title="Tax (GST)"
+        hint="Added to the food, after discounts."
         onSave={() => put({ taxRateBps: Math.round(Number(f.tax) * 100) })}
       >
-        <div className="max-w-xs">
-          {field("Tax rate (%)", "tax", { hint: "charged on items after discounts" })}
-        </div>
+        <div className="max-w-xs">{field("Tax rate (%)", "tax")}</div>
       </Section>
 
       <Section
+        icon="scooter"
         title="Delivery fee"
-        hint="Fixed: one flat fee. Distance: base fee + per-km after the free km. Flexible: a fee per distance band."
+        hint="One fee for everyone, a fee that grows with every km, or a fee for each distance."
         onSave={() =>
           put({
             delivery: {
@@ -104,16 +135,18 @@ export default function Settings() {
           })
         }
       >
-        <div className="grid gap-x-4 sm:grid-cols-3">
-          <Field label="Mode">
-            {(id) => (
-              <Select id={id} value={f.mode} onChange={set("mode")}>
-                <option value="fixed">Fixed</option>
-                <option value="distance">Distance based</option>
-                <option value="flexible">Flexible (bands)</option>
-              </Select>
-            )}
-          </Field>
+        <Choice
+          label="How it is counted"
+          className="!grid-cols-3"
+          value={f.mode}
+          onChange={(mode) => setF((x) => ({ ...x, mode }))}
+          options={[
+            { value: "fixed", label: "Fixed" },
+            { value: "distance", label: "Per km" },
+            { value: "flexible", label: "By distance" },
+          ]}
+        />
+        <div className="grid gap-x-4 sm:grid-cols-2">
           {field("Maximum distance (km)", "maxKm", { hint: "orders beyond this are refused" })}
           {f.mode === "fixed" ? field("Fixed fee (₹)", "fixed") : null}
           {f.mode === "distance" ? (
@@ -126,12 +159,13 @@ export default function Settings() {
         </div>
         {f.mode === "flexible" ? (
           <div className="mb-2">
-            <span className="mb-1 block text-sm font-medium text-muted">Bands</span>
+            <span className="mb-1.5 block text-sm font-bold text-ink">Fee for each distance</span>
             {f.tiers.map((t, i) => (
               <div key={i} className="mb-2 flex items-center gap-2">
-                <span className="text-sm text-muted">up to</span>
+                <span className="shrink-0 text-sm text-muted">Up to</span>
                 <Input
-                  className="w-24"
+                  aria-label="Up to how many km"
+                  className="min-w-0 flex-1 sm:!w-24 sm:flex-none"
                   inputMode="decimal"
                   value={t.uptoKm}
                   onChange={(e) =>
@@ -143,9 +177,10 @@ export default function Settings() {
                     }))
                   }
                 />
-                <span className="text-sm text-muted">km: ₹</span>
+                <span className="shrink-0 text-sm text-muted">km: ₹</span>
                 <Input
-                  className="w-24"
+                  aria-label="Fee (₹)"
+                  className="min-w-0 flex-1 sm:!w-24 sm:flex-none"
                   inputMode="decimal"
                   value={t.fee}
                   onChange={(e) =>
@@ -157,9 +192,11 @@ export default function Settings() {
                 />
                 <Button
                   variant="ghost"
+                  className="shrink-0 !px-2.5"
+                  aria-label="Remove this distance"
                   onClick={() => setF((x) => ({ ...x, tiers: x.tiers.filter((_, j) => j !== i) }))}
                 >
-                  Remove
+                  <Icon name="x" className="h-4 w-4" />
                 </Button>
               </div>
             ))}
@@ -167,14 +204,16 @@ export default function Settings() {
               variant="secondary"
               onClick={() => setF((x) => ({ ...x, tiers: [...x.tiers, { uptoKm: "", fee: "" }] }))}
             >
-              Add band
+              <Icon name="plus" className="h-4 w-4" /> Add a distance
             </Button>
           </div>
         ) : null}
       </Section>
 
       <Section
-        title="Driver dispatch"
+        icon="pin"
+        title="Finding a rider"
+        hint="A ready order is offered to the nearest free riders, one after the other."
         onSave={() =>
           put({
             dispatch: {
@@ -187,38 +226,39 @@ export default function Settings() {
       >
         <div className="grid gap-x-4 sm:grid-cols-3">
           {field("Search radius (km)", "radius", {
-            hint: "drivers farther than this get no offer",
+            hint: "riders farther away get no offer",
           })}
           {field("Offer time (seconds)", "offer", { hint: "10-300" })}
-          {field("Drivers to try", "attempts", { hint: "then the order waits for you" })}
+          {field("Riders to try", "attempts", { hint: "then the order waits for you" })}
         </div>
       </Section>
 
       <Section
+        icon="wallet"
         title="Payment methods"
         hint="Online payment also needs the Razorpay keys on the server."
         onSave={() => put({ paymentMethods: f.pay })}
       >
-        <div className="flex flex-wrap gap-6">
+        <div className="mb-4 space-y-2">
           {[
             ["cod", "Cash on delivery"],
             ["wallet", "DEat wallet"],
             ["razorpay", "Online (UPI / cards)"],
           ].map(([k, label]) => (
-            <label key={k} className="flex items-center gap-2 text-sm text-ink">
-              <input
-                type="checkbox"
-                checked={f.pay[k]}
-                onChange={(e) => setF((x) => ({ ...x, pay: { ...x.pay, [k]: e.target.checked } }))}
-              />
-              {label}
-            </label>
+            <SwitchRow
+              key={k}
+              title={label}
+              checked={Boolean(f.pay[k])}
+              onChange={(on) => setF((x) => ({ ...x, pay: { ...x.pay, [k]: on } }))}
+            />
           ))}
         </div>
       </Section>
 
       <Section
-        title="Currency and timezone"
+        icon="globe"
+        title="Currency and time zone"
+        hint="The time zone decides when a day starts in the reports."
         onSave={() =>
           put({
             currency: { code: f.cur.trim().toUpperCase(), symbol: f.sym.trim() },
@@ -229,9 +269,9 @@ export default function Settings() {
         <div className="grid gap-x-4 sm:grid-cols-3">
           {field("Currency code", "cur", { inputMode: "text", maxLength: 3 })}
           {field("Symbol", "sym", { inputMode: "text", maxLength: 4 })}
-          {field("Timezone", "tz", {
+          {field("Time zone", "tz", {
             inputMode: "text",
-            hint: "e.g. Asia/Kolkata; sets the report day boundaries",
+            hint: "e.g. Asia/Kolkata",
           })}
         </div>
       </Section>

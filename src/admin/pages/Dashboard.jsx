@@ -6,12 +6,21 @@ import { Link } from "@/admin/router";
 import { ColumnChart } from "../charts/ColumnChart.jsx";
 import { DonutChart } from "../charts/DonutChart.jsx";
 import { HBarChart } from "../charts/HBarChart.jsx";
-import { StatStrip, StatTile } from "../charts/StatTile.jsx";
-import { Stand } from "@/core/stand";
-import { RedWord } from "../components/brand.jsx";
+import { Corner, Stand } from "@/core/stand";
 import { Icon } from "../components/icons.jsx";
-import { Card, Empty, Loading, Notice, Select, Tabs, errorMessage } from "../components/ui.jsx";
+import {
+  Avatar,
+  Card,
+  Empty,
+  Kpis,
+  Loading,
+  Notice,
+  Select,
+  Tabs,
+  errorMessage,
+} from "../components/ui.jsx";
 import { api } from "../lib/api.js";
+import { useAttention } from "../lib/attention.js";
 import { PAYMENT_LABELS, isoDay, money, moneyCompact, number } from "../lib/format.js";
 import { useAuth } from "../state/auth.jsx";
 import { useScope } from "../state/scope.jsx";
@@ -59,14 +68,66 @@ function greeting(email) {
   return { part, name: raw ? `${raw.charAt(0).toUpperCase()}${raw.slice(1)}` : "" };
 }
 
+/** Whole rupees: at the top of the page nobody needs the paise. */
+const rupees = (paise) => money(Math.round(paise / 100) * 100);
+
 /** Percent change against the previous period; null when there is nothing to compare with. */
 const change = (now, before) => (before > 0 ? ((now - before) / before) * 100 : null);
 
-const QUICK = [
-  { to: "/orders", label: "Orders", icon: "orders" },
-  { to: "/pos", label: "New sale (POS)", icon: "plus", filled: true },
-  { to: "/menu", label: "Menu & stock", icon: "menu" },
-];
+/** What a person has to do now, from the same counts as the bell. Nothing to do: a calm green line. */
+function Waiting() {
+  const a = useAttention();
+  if (!a) return null;
+  const jobs = [
+    { n: a.newOrders, label: "New orders to accept", to: "/orders", icon: "orders", red: true },
+    {
+      n: a.awaitingDriver,
+      label: "Orders need a rider",
+      to: "/orders",
+      icon: "scooter",
+      red: true,
+    },
+    { n: a.openSupport, label: "Chats need a reply", to: "/support", icon: "chat" },
+    { n: a.lowStock, label: "Dishes almost sold out", to: "/menu", icon: "menu" },
+  ].filter((j) => j.n > 0);
+  if (jobs.length === 0)
+    return (
+      <p className="mb-4 flex items-center gap-2.5 rounded-[20px] bg-green-100 px-4 py-3 text-sm font-bold text-green-800 md:mb-6 dark:bg-green-950 dark:text-green-300">
+        <Icon name="check" className="h-5 w-5 shrink-0" /> Nothing is waiting for you right now.
+      </p>
+    );
+  return (
+    <ul className="mb-4 grid grid-cols-2 gap-2.5 md:mb-6 md:gap-4 xl:grid-cols-4">
+      {jobs.map((j) => (
+        <li key={j.label}>
+          <Link
+            to={j.to}
+            className={`group flex h-full items-center gap-2.5 rounded-[20px] border p-2.5 transition md:gap-3 md:p-3 md:pr-4 hover:border-brand-500 ${
+              j.red
+                ? "border-[#F9C4B4] bg-[#FFECE5] dark:border-brand-700 dark:bg-brand-700/25"
+                : "border-[#F6DC9A] bg-[#FFF3DC] dark:border-line dark:bg-card"
+            }`}
+          >
+            <span
+              className={`lean flex h-10 min-w-10 items-center justify-center rounded-xl px-2 text-lg md:h-12 md:min-w-12 md:rounded-2xl md:text-xl font-extrabold ${
+                j.red ? "bg-brand-600 text-white" : "bg-[#FFC21A] text-[#5C1207]"
+              }`}
+            >
+              {j.n}
+            </span>
+            <span className="min-w-0 flex-1 text-[13px] font-bold leading-snug text-ink md:text-[15px]">
+              {j.label}
+            </span>
+            <Icon
+              name="arrow"
+              className="h-5 w-5 shrink-0 text-muted transition-transform max-md:hidden group-hover:translate-x-1"
+            />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** A new admin sees an empty dashboard: say what to do first, in order, and how far along they are. */
 function GettingStarted({ hasRestaurant, currentId }) {
@@ -114,21 +175,23 @@ function GettingStarted({ hasRestaurant, currentId }) {
   const doneCount = steps.filter((s) => s.done).length;
 
   return (
-    <section className="mb-6 rounded-3xl border border-transparent bg-card p-5 shadow-soft dark:border-line">
+    <section className="mb-6 rounded-[24px] border border-line bg-card p-5 shadow-soft dark:shadow-none">
       <div className="flex flex-wrap items-center gap-4">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#FFC21A] text-[#7C0909]">
           <Icon name="rocket" className="h-6 w-6" />
         </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="lean text-xl font-extrabold text-title">Get your first restaurant live</h2>
+        <div className="min-w-0 flex-1 basis-48">
+          <h2 className="lean text-xl font-extrabold leading-tight text-title">
+            Get your first restaurant live
+          </h2>
           <p className="text-sm text-muted">
             Follow these steps. Customers see the app as soon as there is an active restaurant with
             dishes.
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="w-44">
-            <div className="mb-1 text-right text-xs font-medium text-muted">
+        <div className="flex items-center gap-3 max-md:w-full">
+          <div className="flex-1 md:w-44">
+            <div className="mb-1 md:text-right text-xs font-medium text-muted">
               {doneCount} of {steps.length} completed
             </div>
             <div
@@ -262,47 +325,27 @@ export default function Dashboard() {
 
   return (
     <>
-      <section className="mb-5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-4 md:min-h-[190px] lg:pr-[15%]">
-        <div className="min-w-0 md:pl-2">
-          <h1 className="lean relative isolate break-words text-[27px] font-extrabold leading-[1.2] text-title md:text-[34px] lg:text-[42px]">
-            {greet.part}
-            {greet.name ? (
-              <>
-                , <RedWord>{greet.name}</RedWord>
-              </>
-            ) : null}{" "}
-            <span aria-hidden="true" className="inline-block not-italic">
-              👋
-            </span>
+      <section className="relative isolate mb-4 flex items-center justify-between gap-3 overflow-hidden md:mb-6 md:min-h-[190px] md:rounded-[32px] md:bg-[#FFF3DC] md:px-9 md:py-4 md:dark:bg-card">
+        <Corner className="right-0 top-0 h-[80%] w-[24%]" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[16px] text-muted md:text-[18px]">{greet.part},</p>
+          <h1 className="lean break-words text-[27px] font-extrabold leading-tight text-title md:text-[36px] xl:text-[44px]">
+            {greet.name || "Admin"} <span aria-hidden="true">👋</span>
           </h1>
-          <p className="mt-1.5 text-sm text-muted md:mt-2.5 md:text-base">
-            Here is how delivered orders (delivery and in-store) are doing.
+          <p className="mt-1 hidden text-[15px] text-muted md:block">
+            Orders, restaurants, riders and money, all in one place.
           </p>
         </div>
-        <Stand art="combo" className="w-[118px] md:w-[190px] lg:row-span-2 lg:w-[250px]" />
-        <div className="flex flex-wrap gap-2.5 max-lg:col-span-2 md:pl-2">
-          {QUICK.map((q) => (
-            <Link
-              key={q.to}
-              to={q.to}
-              className={`inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-bold transition-transform hover:scale-105 active:scale-95 ${
-                q.filled
-                  ? "bg-brand-600 text-white shadow-lg shadow-brand-600/30"
-                  : "bg-card text-ink shadow-soft hover:text-brand-600"
-              }`}
-            >
-              <Icon name={q.icon} className={`h-4 w-4 ${q.filled ? "" : "text-brand-600"}`} />
-              {q.label}
-            </Link>
-          ))}
-        </div>
+        <Stand art="combo" className="hidden w-[230px] shrink-0 lg:block xl:mr-[18%]" />
       </section>
 
+      <Waiting />
+
       {/* one filter row above all the charts; it scopes everything below */}
-      <div className="mb-5 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         <Tabs value={days} onChange={setDays} options={RANGES} />
         {isSuperAdmin ? (
-          <div className="w-60">
+          <div className="w-full sm:w-64">
             <Select
               aria-label="Restaurant"
               value={restaurantId}
@@ -317,9 +360,9 @@ export default function Dashboard() {
             </Select>
           </div>
         ) : null}
-        <span className="inline-flex h-10 items-center gap-2 rounded-full bg-card px-4 text-xs font-semibold text-muted shadow-soft">
+        <span className="flex items-center gap-2 text-[13px] font-bold text-muted">
           <Icon name="calendar" className="h-4 w-4 text-brand-600" />
-          {longDate(range.from)} – {longDate(range.to)}
+          {shortDate(range.from)} – {shortDate(range.to)}
         </span>
       </div>
 
@@ -335,54 +378,54 @@ export default function Dashboard() {
             />
           ) : null}
 
-          <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_1fr]">
-            <StatTile
-              hero
-              icon="wallet"
-              label="Total collected"
-              value={money(r.totals.totalPaise)}
-              hint="including tax and delivery"
-              delta={trend.total}
-              spark={r.daily.map((d) => d.totalPaise)}
-            />
-            <StatTile
-              icon="bag"
-              label="Orders"
-              value={number(r.totals.orders)}
-              hint={`${number(r.cancelled)} cancelled or rejected`}
-              delta={trend.orders}
-            />
-            <StatTile
-              icon="trend"
-              label="Net sales"
-              value={money(net)}
-              hint="items minus discounts"
-              delta={trend.net}
-            />
-            <StatTile
-              icon="chart"
-              label="Average order"
-              value={money(r.totals.averageOrderPaise)}
-              hint="per delivered order"
-              delta={trend.average}
-            />
-          </div>
-          <div className="mb-2">
-            <StatStrip
-              items={[
-                { label: "Tax collected", value: money(r.totals.taxPaise), icon: "percent" },
-                { label: "Delivery fees", value: money(r.totals.deliveryFeePaise), icon: "truck" },
-                { label: "Discounts given", value: money(r.totals.discountPaise), icon: "ticket" },
-              ]}
-            />
-          </div>
-          <p className="mb-6 text-xs text-faint">
-            {hasTrend
-              ? `Percentages compare with the previous ${days} days (${shortDate(previous.from)} – ${shortDate(previous.to)}).`
-              : " "}
+          <Kpis
+            className="!mb-3"
+            items={[
+              {
+                icon: "wallet",
+                label: "Total collected",
+                value: rupees(r.totals.totalPaise),
+                delta: trend.total,
+              },
+              {
+                icon: "bag",
+                label: "Orders delivered",
+                value: number(r.totals.orders),
+                delta: trend.orders,
+              },
+              {
+                icon: "trend",
+                label: "Food sales",
+                value: rupees(net),
+                delta: trend.net,
+              },
+              {
+                icon: "chart",
+                label: "Average order",
+                value: money(r.totals.averageOrderPaise),
+                delta: trend.average,
+              },
+            ]}
+          />
+          <p className="mb-4 flex flex-wrap gap-x-5 gap-y-1 px-1 text-[13px] text-muted md:mb-6">
+            {[
+              ["Tax", money(r.totals.taxPaise)],
+              ["Delivery fees", money(r.totals.deliveryFeePaise)],
+              ["Discounts given", money(r.totals.discountPaise)],
+              ["Cancelled or rejected", number(r.cancelled)],
+            ].map(([label, value]) => (
+              <span key={label}>
+                {label} <b className="text-ink">{value}</b>
+              </span>
+            ))}
+            {hasTrend ? (
+              <span className="text-faint">
+                % is against {shortDate(previous.from)} – {shortDate(previous.to)}
+              </span>
+            ) : null}
           </p>
 
-          <div className="mb-5 grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+          <div className="mb-5 grid grid-cols-[minmax(0,1fr)] gap-3 md:gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
             <Card title="Sales per day">
               {r.totals.orders === 0 ? (
                 <div className="flex flex-col items-center gap-2 py-12 text-center">
@@ -397,7 +440,7 @@ export default function Dashboard() {
                 </div>
               ) : (
                 <ColumnChart
-                  height={320}
+                  height={300}
                   ariaLabel={`Daily total collected from ${shortDate(range.from)} to ${shortDate(range.to)}`}
                   data={r.daily.map((d) => ({
                     label: longDate(d.date),
@@ -450,7 +493,7 @@ export default function Dashboard() {
           </div>
 
           {r.totals.orders > 0 ? (
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:gap-5 lg:grid-cols-2">
               <Card title="Payment methods">
                 <DonutChart
                   ariaLabel="Delivered orders by payment method"
@@ -483,6 +526,7 @@ export default function Dashboard() {
                     formatValue={moneyCompact}
                     rows={r.topRestaurants.map((x) => ({
                       label: x.name,
+                      image: scope.restaurants.find((y) => y.name === x.name)?.logoUrl ?? null,
                       value: x.totalPaise,
                       detail: `${number(x.orders)} orders`,
                     }))}
@@ -494,28 +538,27 @@ export default function Dashboard() {
         </div>
       ) : null}
 
-      <Card title="Low stock" className="mt-5">
-        {stock.data?.items?.length ? (
-          <ul className="divide-y divide-line text-sm">
+      {stock.data?.items?.length ? (
+        <Card title="Almost sold out" className="mt-5">
+          <ul className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
             {stock.data.items.map((i) => (
-              <li key={i.itemId} className="flex items-center justify-between gap-4 py-2">
-                <span className="text-ink">
-                  {i.name}
-                  {i.restaurantName ? (
-                    <span className="text-muted"> · {i.restaurantName}</span>
-                  ) : null}
-                </span>
-                <span className="shrink-0 font-semibold text-red-600">
-                  {i.stockQty} left{" "}
-                  <span className="font-normal text-faint">(alert at {i.threshold})</span>
+              <li
+                key={i.itemId}
+                className="flex items-center gap-3 rounded-2xl border border-line bg-bg p-3"
+              >
+                <Avatar name={i.name} square />
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-sm font-bold leading-snug text-ink">{i.name}</p>
+                  <p className="text-xs text-muted">{i.restaurantName}</p>
+                </div>
+                <span className="shrink-0 rounded-full bg-red-100 px-2.5 py-1 text-xs font-extrabold text-red-700 dark:bg-red-950 dark:text-red-300">
+                  {i.stockQty === 0 ? "Sold out" : `${i.stockQty} left`}
                 </span>
               </li>
             ))}
           </ul>
-        ) : (
-          <Empty>No dishes are running low.</Empty>
-        )}
-      </Card>
+        </Card>
+      ) : null}
     </>
   );
 }

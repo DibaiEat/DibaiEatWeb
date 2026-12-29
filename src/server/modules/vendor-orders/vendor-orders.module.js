@@ -38,7 +38,13 @@ const DETAIL = `${ORDER_COLUMNS}, delivery_address, order_items(id, menu_item_id
  * Restaurant-side order handling. Reads run as the staff member (RLS: can_manage_restaurant);
  * status changes go through the shared state machine and the atomic `transition_order` function.
  */
-export function createVendorOrdersService({ admin, getUserClient, access, dispatcher }) {
+export function createVendorOrdersService({
+  admin,
+  getUserClient,
+  access,
+  dispatcher,
+  settlements,
+}) {
   async function load(token, restaurantId, orderId) {
     const { data, error } = await getUserClient(token)
       .from("orders")
@@ -49,6 +55,14 @@ export function createVendorOrdersService({ admin, getUserClient, access, dispat
     throwDbError(error);
     if (!data) throw notFound("Order not found");
     return toOrderDto(data);
+  }
+
+  /** The order with DEat's commission, which is money: for the owner and the DEat team, not managers. */
+  async function withCommission(order, membership) {
+    if (membership === "store_manager") return order;
+    // The kitchen must see its order even when the commission cannot be read.
+    const commission = await settlements.forOrder(order).catch(() => null);
+    return { ...order, commission };
   }
 
   return {
@@ -68,8 +82,8 @@ export function createVendorOrdersService({ admin, getUserClient, access, dispat
     },
 
     async get(token, user, restaurantId, orderId) {
-      await access.assertStaff(user, restaurantId);
-      return load(token, restaurantId, orderId);
+      const membership = await access.assertStaff(user, restaurantId);
+      return withCommission(await load(token, restaurantId, orderId), membership);
     },
 
     async setStatus(token, user, restaurantId, orderId, { status, reason }) {
@@ -82,6 +96,7 @@ export function createVendorOrdersService({ admin, getUserClient, access, dispat
           `Cannot move an order from ${order.status} to ${status}.`,
         );
       }
+      if (status === "accepted") await settlements.ensureTerms([restaurantId]);
       const { error } = await admin.rpc("transition_order", {
         p_order_id: orderId,
         p_expected_from: order.status,

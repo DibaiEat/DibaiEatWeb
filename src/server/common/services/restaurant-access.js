@@ -21,9 +21,11 @@ export function createRestaurantAccess(admin) {
 
   return {
     membership,
-    /** Any staff member (or super admin) of the restaurant. */
+    /** Any staff member (or super admin) of the restaurant. Returns what they are there. */
     async assertStaff(user, restaurantId) {
-      if (!(await membership(user, restaurantId))) throw forbidden();
+      const m = await membership(user, restaurantId);
+      if (!m) throw forbidden();
+      return m;
     },
     /** The restaurant's owner (or super admin). */
     async assertOwner(user, restaurantId) {

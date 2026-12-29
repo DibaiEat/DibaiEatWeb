@@ -210,6 +210,8 @@ export default function Favorites() {
               <Pressable
                 key={i.id}
                 accessibilityRole="button"
+                accessibilityLabel={i.name}
+                nested
                 onPress={() =>
                   router.push({
                     pathname: "/restaurant/[id]",
@@ -253,8 +255,8 @@ export default function Favorites() {
                   <View className="flex-row items-center">
                     <VegMark veg={i.isVeg} />
                     <Text
-                      className="flex-1 text-[16px] font-extrabold text-ink-900"
-                      numberOfLines={2}
+                      className="flex-1 text-[16px] font-extrabold leading-5 text-ink-900"
+                      numberOfLines={4}
                     >
                       {i.name}
                     </Text>

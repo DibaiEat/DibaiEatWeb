@@ -114,7 +114,7 @@ export default function Schedule() {
           </Card>
 
           <Text className="mb-2 text-lg font-bold text-ink-900">{t("subs.days")}</Text>
-          <View className="mb-4 flex-row flex-wrap gap-2">
+          <div className="mb-4 grid grid-cols-7 gap-1.5 md:flex md:gap-2">
             {DAYS.map((d) => {
               const on = days.includes(d);
               return (
@@ -123,15 +123,17 @@ export default function Schedule() {
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: on }}
                   onPress={() => setDays((cur) => (on ? cur.filter((x) => x !== d) : [...cur, d]))}
-                  className={`rounded-full border px-4 py-2 ${on ? "border-brand-600 bg-brand-600" : "border-ink-100 bg-white"}`}
+                  className={`items-center rounded-full border py-2.5 md:px-5 ${on ? "border-brand-600 bg-brand-600" : "border-ink-100 bg-white"}`}
                 >
-                  <Text className={on ? "font-semibold text-white" : "text-ink-700"}>
+                  <Text
+                    className={`!whitespace-nowrap text-[clamp(12px,3.6vw,15px)] font-semibold ${on ? "text-white" : "text-ink-700"}`}
+                  >
                     {t(`days.${d}`)}
                   </Text>
                 </Pressable>
               );
             })}
-          </View>
+          </div>
 
           <TextField
             label={t("subs.time")}

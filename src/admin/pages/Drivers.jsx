@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { Icon } from "../components/icons.jsx";
 import { MapView } from "../components/Map.jsx";
 import {
   Badge,
@@ -9,15 +10,17 @@ import {
   Card,
   Field,
   Input,
+  Kpis,
   Modal,
   PageHeader,
   QueryState,
   Select,
   Table,
+  Who,
   statusTone,
 } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
-import { dateTime, money } from "../lib/format.js";
+import { ago, money } from "../lib/format.js";
 import { useAction } from "../lib/hooks.js";
 
 const VEHICLES = ["bike", "scooter", "bicycle", "car"];
@@ -62,7 +65,7 @@ function ReceiveCash({ driver, onClose, onDone }) {
           <Input id={id} value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
         )}
       </Field>
-      <div className="flex justify-end gap-2">
+      <div className="form-actions">
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
@@ -115,7 +118,7 @@ function EditVehicle({ driver, onClose, onDone }) {
           )}
         </Field>
       </div>
-      <div className="flex justify-end gap-2">
+      <div className="form-actions">
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
@@ -146,7 +149,7 @@ function NewDriver({ onClose, onDone }) {
     },
   );
   return (
-    <Modal title="New delivery partner" onClose={onClose}>
+    <Modal title="New rider" onClose={onClose}>
       <p className="mb-3 text-sm text-muted">
         They sign in to the Delivery app with an email code. The account is approved immediately.
       </p>
@@ -172,7 +175,7 @@ function NewDriver({ onClose, onDone }) {
           {(id) => <Input id={id} value={f.vehicleNumber} onChange={set("vehicleNumber")} />}
         </Field>
       </div>
-      <div className="flex justify-end gap-2">
+      <div className="form-actions">
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
@@ -218,57 +221,72 @@ export default function Drivers() {
   const columns = [
     {
       key: "name",
-      header: "Driver",
+      header: "Rider",
       render: (d) => (
-        <div>
-          <div className="font-semibold">{d.name ?? d.userId.slice(0, 8)}</div>
-          <div className="text-xs text-muted">
-            {[d.phone, d.vehicleType, d.vehicleNumber].filter(Boolean).join(" · ")}
-          </div>
-          {d.rating !== null ? (
-            <div className="text-xs text-muted">
-              ★ {d.rating.toFixed(1)} ({d.ratingCount})
-            </div>
-          ) : null}
-        </div>
+        <Who
+          name={d.name ?? d.userId.slice(0, 8)}
+          sub={[d.phone, d.vehicleType, d.vehicleNumber].filter(Boolean).join(" · ")}
+        />
       ),
-    },
-    {
-      key: "status",
-      header: "Account",
-      render: (d) => <Badge tone={statusTone(d.status)}>{d.status}</Badge>,
     },
     {
       key: "online",
       header: "Now",
+      phone: "tag",
       render: (d) =>
-        d.activeOrder ? (
-          <Badge tone="brand">On order #{d.activeOrder.orderNumber}</Badge>
+        d.status !== "approved" ? (
+          <span className="capitalize">
+            <Badge tone={statusTone(d.status)}>{d.status}</Badge>
+          </span>
+        ) : d.activeOrder ? (
+          <Badge tone="brand">On #{d.activeOrder.orderNumber}</Badge>
         ) : d.isOnline ? (
-          <Badge tone="green">Online</Badge>
+          <Badge tone="green">Online, free</Badge>
         ) : (
           <Badge>Offline</Badge>
         ),
     },
     {
+      key: "rating",
+      header: "Rating",
+      phone: "tag",
+      render: (d) =>
+        d.rating === null ? (
+          <span className="text-faint max-md:hidden">—</span>
+        ) : (
+          <span className="flex items-center gap-1 font-bold">
+            <span className="text-amber-500">★</span> {d.rating.toFixed(1)}
+            <span className="font-normal text-muted">({d.ratingCount})</span>
+          </span>
+        ),
+    },
+    {
       key: "seen",
-      header: "Last location",
+      header: "Last seen",
+      phone: "tag",
+      className: "lg:max-xl:hidden",
       render: (d) => (
-        <span className="text-muted">{d.lastSeenAt ? dateTime(d.lastSeenAt) : "-"}</span>
+        <span className="text-muted">{d.lastSeenAt ? ago(d.lastSeenAt) : "Not seen yet"}</span>
       ),
     },
     {
       key: "cash",
-      header: "Cash in hand",
+      header: "Cash with them",
+      phone: "side",
       className: "text-right",
-      render: (d) => <span className="font-semibold">{money(d.cashInHandPaise)}</span>,
+      render: (d) => (
+        <span className={`text-[16px] font-extrabold ${d.cashInHandPaise > 0 ? "" : "text-faint"}`}>
+          {money(d.cashInHandPaise)}
+        </span>
+      ),
     },
     {
       key: "actions",
       header: "",
+      phone: "foot",
       className: "text-right",
       render: (d) => (
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap gap-2 md:justify-end xl:flex-nowrap">
           {d.cashInHandPaise > 0 ? (
             <Button onClick={() => setCashFrom(d)}>Receive cash</Button>
           ) : null}
@@ -283,7 +301,10 @@ export default function Drivers() {
             <Button
               variant="danger"
               loading={setStatus.busy}
-              onClick={() => setStatus.run(d.userId, "suspended")}
+              onClick={() =>
+                window.confirm(`Suspend ${d.name ?? "this rider"}? They get no more deliveries.`) &&
+                setStatus.run(d.userId, "suspended")
+              }
             >
               Suspend
             </Button>
@@ -292,34 +313,56 @@ export default function Drivers() {
       ),
     },
   ];
+  const isOut = (d) => d.status === "approved" && d.isOnline;
   return (
     <>
       <PageHeader
-        title="Delivery partners"
-        subtitle="Onboard and manage drivers"
-        actions={<Button onClick={() => setCreating(true)}>New driver</Button>}
+        title="Riders"
+        subtitle="Who is on the road, and the cash they hold"
+        actions={
+          <Button onClick={() => setCreating(true)}>
+            <Icon name="plus" className="h-4 w-4" /> New rider
+          </Button>
+        }
+      />
+      <Kpis
+        items={[
+          {
+            icon: "check",
+            label: "Online and free",
+            value: (drivers ?? []).filter((d) => isOut(d) && !d.activeOrder).length,
+          },
+          {
+            icon: "scooter",
+            label: "On a delivery",
+            value: (drivers ?? []).filter((d) => d.activeOrder).length,
+          },
+          { icon: "users", label: "All riders", value: (drivers ?? []).length },
+          { icon: "wallet", label: "Cash with riders", value: money(cash) },
+        ]}
       />
       {online.length > 0 ? (
-        <Card title={`Riders online now (${online.length})`} className="mb-5">
-          <MapView markers={online} height={320} />
-          <p className="mt-2 text-xs text-faint">
-            Green: free. Blue: on an order. Positions refresh every 15 seconds.
+        <Card title="On the map now" className="mb-3 md:mb-6">
+          <MapView markers={online} height={300} />
+          <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-muted">
+            <span className="flex items-center gap-2">
+              <span className="h-3 w-3 rounded-full bg-[#15803D]" /> Free
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="h-3 w-3 rounded-full bg-[#1D4ED8]" /> On a delivery
+            </span>
+            <span>Refreshes every 15 seconds</span>
           </p>
         </Card>
-      ) : null}
-      {cash > 0 ? (
-        <p className="mb-3 text-sm text-muted">
-          Cash with riders right now: <b className="text-ink">{money(cash)}</b>
-        </p>
       ) : null}
       <Card>
         <QueryState query={list}>
           <Table
             columns={columns}
             rows={drivers ?? []}
-            empty="No delivery partners yet. Add a driver so ready orders can be offered to them."
-            emptyIcon="truck"
-            emptyAction={<Button onClick={() => setCreating(true)}>New driver</Button>}
+            empty="No riders yet. Add one, so that ready orders can be offered to them."
+            emptyIcon="scooter"
+            emptyAction={<Button onClick={() => setCreating(true)}>New rider</Button>}
           />
         </QueryState>
       </Card>

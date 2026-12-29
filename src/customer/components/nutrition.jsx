@@ -76,7 +76,7 @@ export function NutritionLine({ nutrition, className = "" }) {
     );
   if (parts.length === 0) return null;
   return (
-    <p className={`text-[12px] font-semibold leading-4 text-green-800 ${className}`}>
+    <p className={`text-[13.5px] font-semibold leading-[18px] text-green-800 ${className}`}>
       {parts.join(" \u00b7 ")}
     </p>
   );

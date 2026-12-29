@@ -5,12 +5,12 @@ import { Ionicons } from "@/native/icons";
 import { Button, Screen } from "@/core/ui";
 
 /** Language picker shared by every app. Rendered by each app at its /language route. */
-export function LanguageScreen({ header = null }) {
+export function LanguageScreen({ header = null, wide = false }) {
   const t = useT();
   const { code, languages, setLanguage } = useI18n();
 
   return (
-    <Screen padded={!header}>
+    <Screen padded={!header} wide={wide}>
       {header ?? (
         <View className="mb-2 mt-2 flex-row items-center justify-between">
           <Text className="text-2xl font-extrabold text-ink-900">{t("language.title")}</Text>

@@ -13,7 +13,7 @@ function niceMax(v) {
 }
 
 /**
- * Single-series column chart (one measure per day). Specs: columns <= 24px, 4px rounded top and a
+ * Single-series column chart (one measure per day). Specs: columns <= 44px, 4px rounded top and a
  * square baseline, a 2px gap between neighbours, hairline solid grid, the latest day read out by default, a tooltip
  * (value first) that follows hover/keyboard, and a table view so every value is reachable without hovering.
  * One series => no legend box.
@@ -42,7 +42,7 @@ export function ColumnChart({ data, formatValue, formatAxis, ariaLabel, height =
     const peak = Math.max(0, ...data.map((d) => d.value));
     const max = niceMax(peak * 1.05);
     const slot = innerW / Math.max(1, data.length);
-    const bw = Math.max(2, Math.min(24, slot - GAP));
+    const bw = Math.max(2, Math.min(44, slot * 0.72, slot - GAP));
     const cx = (i) => M.left + slot * i + slot / 2;
     const y = (v) => M.top + innerH - (v / max) * innerH;
     const ticks = [0, 1, 2, 3, 4].map((i) => (max / 4) * i);
@@ -163,8 +163,7 @@ export function ColumnChart({ data, formatValue, formatAxis, ariaLabel, height =
                 <path
                   key={d.label}
                   d={columnPath(i, d.value)}
-                  fill="var(--series-1)"
-                  opacity={idx === i ? 1 : 0.75}
+                  fill={idx === i ? "var(--series-1)" : "var(--bar)"}
                 />
               ) : null,
             )}

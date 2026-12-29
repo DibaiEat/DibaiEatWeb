@@ -26,8 +26,18 @@ export function SignedInOnly({ children }) {
 /**
  * The frame of the restaurant and the rider panel: tabs at the bottom of a phone, a menu on the left of
  * a big screen. Before signing in there is only the page itself.
+ * `more`: groups of further pages, shown below the tabs in the menu on the left. `foot`: what stands at its end.
  */
-export function PartnerShell({ tabs, badges = {}, status, splash, title, children }) {
+export function PartnerShell({
+  tabs,
+  more = [],
+  foot = null,
+  badges = {},
+  status,
+  splash,
+  title,
+  children,
+}) {
   const t = useT();
   const path = usePath();
 
@@ -53,7 +63,7 @@ export function PartnerShell({ tabs, badges = {}, status, splash, title, childre
   return (
     <Session.Provider value={{ status, splash }}>
       <div className="flex min-h-dvh bg-surface">
-        <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-ink-100 bg-white p-4 md:flex">
+        <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r [scrollbar-width:none] border-ink-100 bg-white p-4 md:flex">
           <Link href="/" className="px-2 py-2">
             <Wordmark size={24} />
           </Link>
@@ -75,6 +85,26 @@ export function PartnerShell({ tabs, badges = {}, status, splash, title, childre
               );
             })}
           </nav>
+          {more.map((group) => (
+            <nav key={group.label} aria-label={t(group.label)} className="mt-4 flex flex-col">
+              <p className="px-3 pb-1 text-[12px] font-bold text-ink-500">{t(group.label)}</p>
+              {group.links.map((link) => {
+                const on = link.path === path;
+                return (
+                  <Link
+                    key={link.path}
+                    href={link.path}
+                    aria-current={on ? "page" : undefined}
+                    className={`flex items-center gap-3 rounded-2xl px-3 py-2 text-[14px] font-semibold ${on ? "bg-cta text-white" : "text-ink-700 hover:bg-brand-50"}`}
+                  >
+                    <Ionicons name={on ? link.icon : `${link.icon}-outline`} size={20} />
+                    {t(link.label)}
+                  </Link>
+                );
+              })}
+            </nav>
+          ))}
+          {foot ? <div className="mt-auto pt-5">{foot}</div> : null}
         </aside>
         <main
           className={`mx-auto flex w-full min-w-0 max-w-4xl flex-1 flex-col has-[.wide-page]:max-w-[1480px] ${onTab ? "pb-[calc(72px+env(safe-area-inset-bottom))]" : "pb-[env(safe-area-inset-bottom)]"} md:px-4 md:pb-8 md:pt-4 xl:px-8`}

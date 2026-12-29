@@ -7,7 +7,6 @@ import { router, useFocusEffect } from "@/native/router";
 import { useCallback, useState } from "react";
 import {
   Alert,
-  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -20,9 +19,15 @@ import { Section } from "@/customer/components/checkout-ui";
 import { AreaHeader } from "@/customer/components/home-ui";
 import { OrderTracker } from "@/customer/components/order-ui";
 import { Button, EmptyState, ErrorState, Loading, Screen } from "@/customer/components/ui";
-import { coverOf } from "@/customer/lib/food-images";
+import { RestaurantPhoto } from "@/customer/components/restaurant-photo";
 import { ACTIVE_STATUSES, dateLocale, formatMoney } from "@/customer/lib/format";
-import { addressLine, isAwaitingPayment, isClosed, orderEta } from "@/customer/lib/orders";
+import {
+  addressLine,
+  isAwaitingPayment,
+  isClosed,
+  isUnanswered,
+  orderEta,
+} from "@/customer/lib/orders";
 import { buildReorder } from "@/customer/lib/reorder";
 import { useCart } from "@/customer/state/cart";
 
@@ -49,26 +54,12 @@ const when = (iso) =>
     minute: "2-digit",
   });
 
-function Logo({ order, size }) {
-  const url = coverOf(order.restaurant);
-  return url ? (
-    <Image
-      source={{ uri: url }}
-      style={{ width: size, height: size }}
-      className="rounded-2xl bg-ink-100"
-      accessibilityIgnoresInvertColors
-    />
-  ) : (
-    <View
-      className="items-center justify-center rounded-2xl bg-brand-600"
-      style={{ width: size, height: size }}
-    >
-      <Text className="text-[26px] font-black text-white">
-        {(order.restaurant?.name ?? "D")[0]}
-      </Text>
-    </View>
-  );
-}
+const Logo = ({ order }) => (
+  <RestaurantPhoto
+    restaurant={order.restaurant}
+    className="h-14 w-14 shrink-0 rounded-2xl md:h-[72px] md:w-[72px]"
+  />
+);
 
 const itemsLine = (o, t) =>
   `${o.itemCount ?? 0} ${t(o.itemCount === 1 ? "customer.item" : "customer.items")}`;
@@ -76,8 +67,8 @@ const itemsLine = (o, t) =>
 export default function Orders() {
   const t = useT();
   const { width, fontScale } = useWindowDimensions();
-  const narrow = width < 380; // icon above the word, so nothing is cut
-  const stacked = width / fontScale < 350; // time and address under each other
+  const narrow = width < 430; // icon above the word, so nothing is cut
+  const stacked = width / fontScale < 430; // time and address under each other
   const queryClient = useQueryClient();
   const [tab, setTab] = useState("all");
   const [busyId, setBusyId] = useState(null);
@@ -256,6 +247,7 @@ export default function Orders() {
             {ongoing.map((o) => {
               const unpaid = isAwaitingPayment(o);
               const eta = orderEta(o);
+              const unanswered = isUnanswered(o);
               return (
                 <Pressable
                   key={o.id}
@@ -265,12 +257,15 @@ export default function Orders() {
                 >
                   <Section>
                     <View className="flex-row items-center">
-                      <Logo order={o} size={64} />
+                      <Logo order={o} />
                       <View className="ml-3 flex-1">
-                        <Text className="text-[18px] font-black text-ink-900" numberOfLines={7}>
+                        <Text
+                          className="text-[clamp(16px,4.9vw,18px)] font-black leading-[1.2] text-ink-900"
+                          numberOfLines={7}
+                        >
                           {o.restaurant?.name}
                         </Text>
-                        <Text className="text-[13px] text-ink-700">
+                        <Text className="mt-0.5 text-[clamp(11.5px,3.5vw,13px)] text-ink-700">
                           {t("customer.orderId")}
                           {o.orderNumber}
                         </Text>
@@ -293,7 +288,7 @@ export default function Orders() {
                     ) : (
                       <OrderTracker status={o.status} placedAt={o.placedAt} />
                     )}
-                    {eta ? (
+                    {eta || unanswered ? (
                       <View className="mt-3 flex-row items-center border-t border-ink-100 pt-3">
                         <View className={`flex-1 ${stacked ? "" : "flex-row items-center"}`}>
                           <View
@@ -304,7 +299,11 @@ export default function Orders() {
                               <Text className="text-[12.5px] text-ink-900">
                                 {t("customer.estimatedDelivery")}
                               </Text>
-                              <Text className="text-[20px] font-black text-brand-700">{eta}</Text>
+                              <Text
+                                className={`font-black text-brand-700 ${eta ? "text-[20px]" : "text-[15px]"}`}
+                              >
+                                {eta ?? t("customer.waitingForTheRestaurant")}
+                              </Text>
                             </View>
                           </View>
                           <View className={`flex-row items-center ${stacked ? "" : "flex-1"}`}>
@@ -352,12 +351,10 @@ export default function Orders() {
                   href={`/order/${o.id}`}
                   className="active:opacity-90"
                 >
-                  <Section className="flex-row flex-wrap items-center gap-2">
-                    <View
-                      className="flex-row items-center"
-                      style={{ flexGrow: 1, flexShrink: 1, flexBasis: 170 }}
-                    >
-                      <Logo order={o} size={72} />
+                  {/* a phone: the restaurant, then a line with the result and the button */}
+                  <Section className="gap-3 md:flex-row md:items-center">
+                    <View className="min-w-0 flex-row items-center md:flex-1">
+                      <Logo order={o} />
                       <View className="ml-3 flex-1">
                         <Text
                           className="text-[15.5px] font-black leading-[19px] text-ink-900"
@@ -371,24 +368,26 @@ export default function Orders() {
                         </Text>
                       </View>
                     </View>
-                    <View className="ml-auto items-end">
-                      <View className="flex-row items-center">
-                        <Ionicons
-                          name={ok ? "checkmark-circle" : "close-circle"}
-                          size={20}
-                          color={ok ? "#2E9E4F" : "#D92D20"}
-                        />
-                        <Text
-                          className={`ml-1 text-[14px] font-extrabold ${ok ? "text-green-700" : "text-red-600"}`}
-                        >
-                          {ok
-                            ? t("customer.delivered")
-                            : o.status === "rejected"
-                              ? t("customer.rejected")
-                              : t("customer.cancelled")}
-                        </Text>
+                    <View className="flex-row items-center justify-between gap-2 border-t border-ink-100 pt-3 md:flex-col md:items-end md:justify-center md:border-0 md:pt-0">
+                      <View className="min-w-0 md:items-end">
+                        <View className="flex-row items-center">
+                          <Ionicons
+                            name={ok ? "checkmark-circle" : "close-circle"}
+                            size={20}
+                            color={ok ? "#2E9E4F" : "#D92D20"}
+                          />
+                          <Text
+                            className={`ml-1 text-[14px] font-extrabold ${ok ? "text-green-700" : "text-red-600"}`}
+                          >
+                            {ok
+                              ? t("customer.delivered")
+                              : o.status === "rejected"
+                                ? t("customer.rejected")
+                                : t("customer.cancelled")}
+                          </Text>
+                        </View>
+                        <Text className="mt-0.5 text-[12px] text-ink-700">{when(o.placedAt)}</Text>
                       </View>
-                      <Text className="mb-2 text-[12px] text-ink-700">{when(o.placedAt)}</Text>
                       {ok ? (
                         <Pressable
                           accessibilityRole="button"
@@ -397,7 +396,7 @@ export default function Orders() {
                           })}
                           onPress={() => reorder(o)}
                           disabled={busyId !== null}
-                          className="flex-row items-center rounded-full border border-brand-200 bg-brand-50 px-4 py-2 active:opacity-70"
+                          className="shrink-0 flex-row items-center rounded-full border border-brand-200 bg-brand-50 px-4 py-2.5 active:opacity-70 md:py-2"
                         >
                           <Ionicons name="refresh" size={16} color="#B3191E" />
                           <Text className="ml-1.5 text-[13.5px] font-extrabold text-brand-600">
@@ -405,7 +404,7 @@ export default function Orders() {
                           </Text>
                         </Pressable>
                       ) : (
-                        <View className="rounded-full border border-brand-200 bg-brand-50 px-4 py-2">
+                        <View className="shrink-0 rounded-full border border-brand-200 bg-brand-50 px-4 py-2.5 md:py-2">
                           <Text className="text-[13.5px] font-extrabold text-brand-600">
                             {t("customer.viewDetails")}
                           </Text>

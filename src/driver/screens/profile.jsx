@@ -1,23 +1,26 @@
 "use client";
 
+import { LinkTile, PageTitle } from "@/core/dash";
 import { useT } from "@/core/i18n";
 import { CloseAccountRow } from "@/core/partner-screens";
 import { api } from "@/driver/lib/api";
-import { MenuRow, Panel } from "@/core/partner-ui";
+import { Panel } from "@/core/partner-ui";
+import { Corner } from "@/core/stand";
 import { vehicleText } from "@/core/format";
 import { Ionicons } from "@/native/icons";
 import { useQuery } from "@tanstack/react-query";
-import { router } from "@/native/router";
-import { Alert, ScrollView, Text, View } from "@/native";
-import { getMe, getProfile } from "@/driver/api/endpoints";
+import { Alert, ScrollView, Switch } from "@/native";
+import { getProfile } from "@/driver/api/endpoints";
 import { ErrorState, Loading, Screen } from "@/driver/components/ui";
+import { HELP } from "@/driver/lib/pages";
+import { useOnline } from "@/driver/lib/use-online";
 import { useAuth } from "@/driver/state/auth";
 
 export default function Profile() {
   const t = useT();
   const logout = useAuth((s) => s.logout);
   const user = useAuth((s) => s.user);
-  const me = useQuery({ queryKey: ["me"], queryFn: getMe });
+  const { me, online, approved, busy, setOnline } = useOnline();
   const profile = useQuery({ queryKey: ["profile"], queryFn: getProfile });
 
   if (me.isLoading)
@@ -34,7 +37,6 @@ export default function Profile() {
     );
 
   const name = profile.data?.profile?.fullName ?? user?.email?.split("@")[0];
-  const approved = me.data.status === "approved";
   const initials = (name ?? "?")
     .split(/\s+/)
     .map((w) => w[0])
@@ -43,81 +45,95 @@ export default function Profile() {
     .toUpperCase();
 
   return (
-    <Screen>
-      <Text className="lean mb-3 mt-1 text-[25px] font-extrabold text-[#2A0F0A] lg:text-[34px] lg:leading-[42px]">
-        {t("partner.myProfile")}
-      </Text>
+    <Screen wide>
+      <PageTitle title={t("partner.myProfile")} />
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 24 }}
       >
-        <Panel className="mb-3">
-          <View className="flex-row items-center">
-            <View className="h-16 w-16 items-center justify-center rounded-full bg-brand-50">
-              <Text className="text-[22px] font-extrabold text-brand-600">{initials}</Text>
-            </View>
-            <View className="ml-3 flex-1">
-              <Text className="text-[18px] font-extrabold text-ink-900" numberOfLines={2}>
+        <div className="relative isolate mb-5 overflow-hidden rounded-[24px] border border-ink-100 bg-[#FFF3DC] p-4 lg:mb-7 lg:rounded-[32px] lg:p-7 xl:flex xl:items-center xl:gap-7">
+          <Corner className="right-0 top-0 h-[70%] w-[22%]" />
+          <div className="flex items-center gap-4 lg:gap-7 xl:min-w-0 xl:flex-1">
+            <span className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-full bg-brand-600 text-[28px] font-extrabold text-white lg:h-[120px] lg:w-[120px] lg:text-[44px]">
+              {initials}
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="lean break-words text-[22px] font-extrabold leading-tight text-[#2A0F0A] lg:text-[34px]">
                 {name}
-              </Text>
-              <Text className="text-[13px] text-ink-500">{t("partner.deliveryPartner")}</Text>
-              <View className="mt-1.5 flex-row">
-                <View
-                  className={`flex-row items-center rounded-full px-2.5 py-1 ${approved ? "bg-green-100" : "bg-amber-100"}`}
+              </h2>
+              <p className="text-[14px] text-ink-700 lg:text-[15px]">
+                {t("partner.deliveryPartner")}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <span
+                  className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-extrabold ${approved ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-900"}`}
                 >
-                  {approved ? <Ionicons name="checkmark-circle" size={14} color="#15803D" /> : null}
-                  <Text
-                    className={`text-[12px] font-extrabold ${approved ? "ml-1 text-green-800" : "text-amber-800"}`}
-                  >
-                    {t(`accountStatus.${me.data.status}`)}
-                  </Text>
-                </View>
+                  {approved ? <Ionicons name="checkmark-circle" size={14} /> : null}
+                  {t(`accountStatus.${me.data.status}`)}
+                </span>
                 {me.data.ratingCount > 0 ? (
-                  <View className="ml-2 flex-row items-center rounded-full bg-brand-50 px-2.5 py-1">
-                    <Ionicons name="star" size={13} color="#F5A623" />
-                    <Text className="ml-1 text-[12px] font-extrabold text-brand-700">
-                      {Number(me.data.rating).toFixed(1)} ({me.data.ratingCount})
-                    </Text>
-                  </View>
+                  <span className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[12px] font-extrabold text-ink-900">
+                    <Ionicons name="star" size={13} color="#E99B06" />
+                    {Number(me.data.rating).toFixed(1)} ({me.data.ratingCount})
+                  </span>
                 ) : null}
-              </View>
-            </View>
-          </View>
-        </Panel>
+              </div>
+              <p className="mt-2.5 flex items-center gap-2 text-[14px] font-bold text-ink-900">
+                <Ionicons
+                  name="bicycle-outline"
+                  size={19}
+                  color="#D9430F"
+                  accessibilityLabel={t("partner.yourVehicle")}
+                />
+                <span className="flex min-w-0 flex-wrap gap-x-2">
+                  <span>{vehicleText(me.data.vehicleType, t)}</span>
+                  {me.data.vehicleNumber ? (
+                    <span className="whitespace-nowrap">{me.data.vehicleNumber}</span>
+                  ) : null}
+                </span>
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-white p-3.5 lg:p-5 xl:mt-auto xl:w-[340px]">
+            <div className="min-w-0">
+              <p className="text-[15px] font-extrabold text-ink-900">
+                {t(online ? "partner.youAreOnline" : "partner.youAreOffline")}
+              </p>
+              <p className="text-[13px] leading-snug text-ink-500">
+                {!approved
+                  ? t("partner.youWillSeeDeliveriesHereOnce")
+                  : online
+                    ? t("partner.goOnlineHere")
+                    : t("partner.goOnlineToStartReceivingDeliveries")}
+              </p>
+            </div>
+            <Switch
+              value={online}
+              disabled={busy || !approved}
+              onValueChange={setOnline}
+              trackColor={{ true: "#16A34A" }}
+              accessibilityLabel={t("customer.online")}
+            />
+          </div>
+        </div>
 
-        <Panel className="mb-3 !py-1">
-          <MenuRow
+        <h2 className="lean mb-2.5 text-[18px] font-extrabold text-[#2A0F0A] lg:mb-4 lg:text-[21px]">
+          {t("partner.helpAndSettings")}
+        </h2>
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:gap-4 xl:grid-cols-3">
+          <LinkTile
+            href="/personal-details"
             icon="person-outline"
             label={t("partner.personalDetails")}
             hint={t("partner.nameAndPhoneNumber")}
-            onPress={() => router.push("/personal-details")}
           />
-          <MenuRow
-            icon="bicycle-outline"
-            label={t("partner.vehicleDetails")}
-            hint={`${vehicleText(me.data.vehicleType, t)}${me.data.vehicleNumber ? ` · ${me.data.vehicleNumber}` : ""}`}
-          />
-          <MenuRow icon="mail-outline" label={t("partner.signedInAs")} hint={user?.email} />
-          <MenuRow
-            icon="notifications-outline"
-            label={t("profile.notifications")}
-            onPress={() => router.push("/notifications")}
-          />
-          <MenuRow
-            icon="chatbubbles-outline"
-            label={t("profile.support")}
-            onPress={() => router.push("/support")}
-          />
-          <MenuRow
-            icon="language-outline"
-            label={t("profile.language")}
-            onPress={() => router.push("/language")}
-          />
-          <CloseAccountRow api={api} />
-          <MenuRow
+          {HELP.map((l) => (
+            <LinkTile key={l.path} href={l.path} icon={`${l.icon}-outline`} label={t(l.label)} />
+          ))}
+          <LinkTile
             icon="log-out-outline"
             label={t("customer.logout")}
-            last
+            hint={user?.email}
             onPress={() =>
               Alert.alert(t("profile.logout"), t("partner.youWillStopReceivingDeliveries"), [
                 { text: t("common.cancel"), style: "cancel" },
@@ -125,6 +141,9 @@ export default function Profile() {
               ])
             }
           />
+        </div>
+        <Panel className="mt-5 !py-1 [&_.border-b]:!border-0">
+          <CloseAccountRow api={api} />
         </Panel>
       </ScrollView>
     </Screen>

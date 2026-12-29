@@ -29,6 +29,7 @@ import { Button, Loading, Screen, errorText } from "@/customer/components/ui";
 import { Stage, STAGE_RED } from "@/customer/components/stage";
 import { formatAddress } from "@/customer/lib/addresses";
 import { foodEmoji } from "@/customer/lib/emoji";
+import { RestaurantPhoto } from "@/customer/components/restaurant-photo";
 import { foodImage } from "@/customer/lib/food-images";
 import { formatMoney, ratingCountLabel } from "@/customer/lib/format";
 import { useCartDetails, useCheckout } from "@/customer/lib/use-checkout";
@@ -76,7 +77,7 @@ function Stepper({ value, onChange, label }) {
         accessibilityLabel={t("customer.removeOneLabel", { label })}
         onPress={() => onChange(value - 1)}
         hitSlop={6}
-        className="px-3 py-2 active:opacity-70"
+        className="px-2.5 py-2 active:opacity-70 sm:px-3"
       >
         <Ionicons name="remove" size={20} color="#B3191E" />
       </Pressable>
@@ -88,7 +89,7 @@ function Stepper({ value, onChange, label }) {
         accessibilityLabel={t("customer.addOneMoreLabel", { label })}
         onPress={() => onChange(value + 1)}
         hitSlop={6}
-        className="px-3 py-2 active:opacity-70"
+        className="px-2.5 py-2 active:opacity-70 sm:px-3"
       >
         <Ionicons name="add" size={20} color="#B3191E" />
       </Pressable>
@@ -112,7 +113,9 @@ function CartLine({ line, dish, onChange }) {
       <Thumb dish={dish} name={line.name} />
       <View className="ml-3 flex-1">
         <View className="flex-row items-start">
-          <VegMark veg={dish?.isVeg} />
+          <View className="mt-[3px]">
+            <VegMark veg={dish?.isVeg} />
+          </View>
           <Text className="flex-1 text-[16px] font-extrabold text-ink-900" numberOfLines={2}>
             {line.name}
           </Text>
@@ -143,10 +146,7 @@ function CartLine({ line, dish, onChange }) {
           </Text>
         ) : null}
         <View className="mt-2 flex-row flex-wrap items-center justify-between gap-2">
-          <View
-            className="flex-row flex-wrap items-center"
-            style={{ flexGrow: 1, flexShrink: 1, flexBasis: 72 }}
-          >
+          <View className="shrink grow flex-row flex-wrap items-center">
             <Text className="mr-1.5 text-[16px] font-extrabold text-ink-900">
               {formatMoney(line.unitPricePaise)}
             </Text>
@@ -398,23 +398,10 @@ export default function Cart() {
                 className="flex-row items-center"
                 style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180 }}
               >
-                {r?.logoUrl ? (
-                  <Image
-                    source={{ uri: r.logoUrl }}
-                    style={{ width: 62, height: 62 }}
-                    className="rounded-2xl bg-ink-100"
-                    accessibilityIgnoresInvertColors
-                  />
-                ) : (
-                  <View
-                    className="items-center justify-center rounded-2xl bg-brand-600"
-                    style={{ width: 62, height: 62 }}
-                  >
-                    <Text className="text-[30px] font-black text-white">
-                      {(r?.name ?? c.restaurant?.name ?? "D")[0]}
-                    </Text>
-                  </View>
-                )}
+                <RestaurantPhoto
+                  restaurant={r ?? c.restaurant}
+                  className="h-14 w-14 shrink-0 rounded-2xl md:h-[66px] md:w-[66px]"
+                />
                 <View className="ml-3 flex-1">
                   <View className="flex-row flex-wrap items-center">
                     <Text

@@ -57,6 +57,13 @@ Used a new icon name? `npm run icons` rebuilds `public/icons.svg` (dev and build
 deleted account). They go on top of the migrations of the phone-app project, which uses the same database. Until
 the nutrition one has run, the website simply hides everything about nutrition.
 
+## Commission
+
+DEat keeps a share of the food sales of every delivered order (15% unless changed), never of the tax or the
+delivery fee; in-store sales have none. Admin, Payouts: "Commission for all" changes the general rate, and a
+restaurant can get a rate of its own. An order keeps the rate it was delivered with. The owner sees it on every
+order and under Earnings; managers do not.
+
 ## How sign-in works
 
 The access token stays in the page's memory. The refresh token is an httpOnly, SameSite=Strict cookie, one per

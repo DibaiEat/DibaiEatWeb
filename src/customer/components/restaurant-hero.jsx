@@ -31,7 +31,7 @@ export function RestaurantHero({ restaurant, badges, facts, actions }) {
           {(restaurant.cuisines ?? []).slice(0, 4).map((name) => (
             <span
               key={name}
-              className="rounded-full bg-[#FFC21A] px-3.5 py-1.5 text-[13px] font-extrabold text-ink-900 md:text-[14px]"
+              className="rounded-full bg-[#FFC21A] px-3.5 py-1.5 text-[14.5px] font-extrabold text-ink-900 md:text-[15.5px]"
             >
               {name}
             </span>
@@ -48,8 +48,8 @@ export function RestaurantHero({ restaurant, badges, facts, actions }) {
                 <Ionicons name={fact.icon} size={22} />
               </span>
               <div className="flex flex-col-reverse">
-                <dt className="text-[12px] text-white/90 md:text-[13px]">{t(fact.label)}</dt>
-                <dd className="text-[15px] font-extrabold leading-5 md:text-[19px] md:leading-6">
+                <dt className="text-[13.5px] text-white/90 md:text-[14.5px]">{t(fact.label)}</dt>
+                <dd className="text-[16.5px] font-extrabold leading-5 md:text-[21px] md:leading-6">
                   {fact.value}
                 </dd>
               </div>

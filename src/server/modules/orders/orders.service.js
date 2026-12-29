@@ -60,6 +60,7 @@ export const toOrderDto = (o) => ({
   restaurant: o.restaurants
     ? {
         name: o.restaurants.name,
+        cuisines: o.restaurants.cuisines ?? [],
         phone: o.restaurants.phone ?? null,
         logoUrl: o.restaurants.logo_url,
         coverUrl: o.restaurants.cover_url ?? null,
@@ -258,7 +259,7 @@ export function createOrdersService({ admin, getUserClient, settings, coupons, p
     const { data, error } = await getUserClient(token)
       .from("orders")
       .select(
-        `${ORDER_COLUMNS}, delivery_address, restaurants(name, phone, logo_url, cover_url, avg_prep_minutes, address_line, latitude, longitude), order_items(id, menu_item_id, name, variant_name, unit_price_paise, quantity, addons, note, line_total_paise), order_status_history(from_status, to_status, created_at, note)`,
+        `${ORDER_COLUMNS}, delivery_address, restaurants(name, cuisines, phone, logo_url, cover_url, avg_prep_minutes, address_line, latitude, longitude), order_items(id, menu_item_id, name, variant_name, unit_price_paise, quantity, addons, note, line_total_paise), order_status_history(from_status, to_status, created_at, note)`,
       )
       .eq("id", orderId)
       .eq("customer_id", userId)
@@ -520,7 +521,7 @@ export function createOrdersService({ admin, getUserClient, settings, coupons, p
       let request = getUserClient(token)
         .from("orders")
         .select(
-          `${ORDER_COLUMNS}, delivery_address, restaurants(name, logo_url, cover_url, avg_prep_minutes), order_items(quantity)`,
+          `${ORDER_COLUMNS}, delivery_address, restaurants(name, cuisines, logo_url, cover_url, avg_prep_minutes), order_items(quantity)`,
         )
         .eq("customer_id", userId)
         .order("placed_at", { ascending: false });

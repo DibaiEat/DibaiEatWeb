@@ -10,6 +10,7 @@ import {
   Notice,
   PageHeader,
   Table,
+  Who,
   errorMessage,
 } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
@@ -28,41 +29,71 @@ const columns = [
     key: "name",
     header: "Customer",
     render: (c) => (
-      <div className="min-w-0">
-        <div className="font-semibold text-ink">
-          {isDeleted(c) ? "Deleted account" : (c.name ?? "No name yet")}
-        </div>
-        <div className="truncate text-xs text-muted">
-          {isDeleted(c) ? "Personal details erased" : (c.email ?? "No email")}
-        </div>
-      </div>
+      <Who
+        name={isDeleted(c) ? "Deleted account" : (c.name ?? "No name yet")}
+        sub={
+          isDeleted(c) ? (
+            "Personal details erased"
+          ) : (
+            <>
+              {c.email ?? "No email"}
+              {/* where there is no column for it */}
+              {c.phone ? <span className="block xl:hidden">{c.phone}</span> : null}
+            </>
+          )
+        }
+      />
     ),
   },
-  { key: "phone", header: "Phone", render: (c) => c.phone ?? "—" },
+  {
+    key: "phone",
+    header: "Phone",
+    phone: "hide",
+    className: "lg:max-xl:hidden",
+    render: (c) => c.phone ?? "—",
+  },
   {
     key: "joinedAt",
     header: "Joined",
-    render: (c) => <span className="whitespace-nowrap">{joined(c.joinedAt)}</span>,
+    phone: "tag",
+    className: "lg:max-xl:hidden",
+    render: (c) => (
+      <span className="whitespace-nowrap text-muted">
+        <span className="md:hidden">Joined </span>
+        {joined(c.joinedAt)}
+      </span>
+    ),
   },
   {
     key: "orders",
     header: "Delivered orders",
+    phone: "tag",
     className: "text-right",
-    render: (c) => number(c.orders),
+    render: (c) => (
+      <>
+        {number(c.orders)}
+        <span className="text-muted md:hidden"> {c.orders === 1 ? "order" : "orders"}</span>
+      </>
+    ),
   },
   {
     key: "spent",
     header: "Total spent",
+    phone: "side",
     className: "text-right",
-    render: (c) => <span className="font-semibold">{money(c.spentPaise)}</span>,
+    render: (c) => <span className="text-[16px] font-extrabold">{money(c.spentPaise)}</span>,
   },
   {
     key: "active",
     header: "Status",
+    phone: "tag",
     render: (c) => (
-      <Badge tone={c.active ? "green" : "neutral"}>
-        {c.active ? "Active" : isDeleted(c) ? "Deleted" : "Blocked"}
-      </Badge>
+      // on a phone only what is out of the ordinary
+      <span className={c.active ? "max-md:hidden" : ""}>
+        <Badge tone={c.active ? "green" : "neutral"}>
+          {c.active ? "Active" : isDeleted(c) ? "Deleted" : "Blocked"}
+        </Badge>
+      </span>
     ),
   },
 ];
@@ -86,7 +117,7 @@ function ConfirmStatus({ customer: c, onClose, onDone }) {
           ? `${who} will be signed out and cannot order until you unblock them. Orders already placed go on.`
           : `${who} will be able to sign in and order again.`}
       </p>
-      <div className="flex justify-end gap-2">
+      <div className="form-actions">
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
@@ -129,11 +160,13 @@ export default function Customers() {
               {
                 key: "actions",
                 header: "",
-                className: "text-right",
+                phone: "tag",
+                className: "text-right max-md:ml-auto",
                 render: (c) =>
                   isDeleted(c) ? null : (
                     <Button
                       variant={c.active ? "danger" : "secondary"}
+                      className="max-md:!h-9"
                       onClick={() => setChanging(c)}
                     >
                       {c.active ? "Block" : "Unblock"}

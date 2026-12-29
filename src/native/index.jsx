@@ -30,9 +30,9 @@ const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLa
 
 const ROLES = { header: "heading", image: "img", adjustable: "group", none: "presentation" };
 
-/** accessibility* props to ARIA. */
+/** accessibility* props to ARIA, and `dataSet={{ dish: "" }}` to data-dish="". */
 function aria(
-  { accessibilityRole, accessibilityLabel, accessibilityState, pointerEvents },
+  { accessibilityRole, accessibilityLabel, accessibilityState, pointerEvents, dataSet = {} },
   native,
 ) {
   const { selected, checked, disabled, expanded } = accessibilityState ?? {};
@@ -47,6 +47,7 @@ function aria(
     "aria-disabled": disabled || undefined,
     "aria-expanded": expanded,
     "data-through": pointerEvents === "none" ? "" : undefined,
+    ...Object.fromEntries(Object.entries(dataSet).map(([key, value]) => [`data-${key}`, value])),
   };
 }
 
@@ -469,7 +470,7 @@ export function TextInput({
   );
 }
 
-export function Switch({ value, onValueChange, disabled, accessibilityLabel }) {
+export function Switch({ value, onValueChange, disabled, trackColor, accessibilityLabel }) {
   return (
     <button
       type="button"
@@ -485,6 +486,7 @@ export function Switch({ value, onValueChange, disabled, accessibilityLabel }) {
         "relative h-8 w-[52px] shrink-0 rounded-full transition-colors disabled:opacity-50",
         value ? "bg-brand-500" : "bg-ink-300",
       )}
+      style={value && trackColor?.true ? { backgroundColor: trackColor.true } : undefined}
     >
       <span
         className={cx(

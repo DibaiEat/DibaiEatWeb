@@ -50,18 +50,21 @@ const CARD = {
   elevation: 3,
 };
 
+const AVATAR = "h-[60px] w-[60px] shrink-0 rounded-full border-4 border-white md:h-[68px] md:w-[68px]";
+const TILE_LABEL = "ml-1.5 flex-1 text-[clamp(12px,3.7vw,13px)] text-ink-900";
+
 function Row({ icon, title, hint, onPress, badge }) {
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      className="mx-4 mb-2 flex-row items-center rounded-2xl bg-white px-4 py-3.5 active:opacity-80"
+      className="mx-4 mb-2 flex-row items-center rounded-2xl bg-white px-3.5 py-3.5 active:opacity-80 md:px-4"
       style={CARD}
     >
-      <Ionicons name={icon} size={28} color="#E03A1E" />
-      <View className="ml-4 flex-1">
-        <Text className="text-[17px] font-extrabold text-ink-900">{title}</Text>
-        <Text className="text-[13px] text-ink-700" numberOfLines={2}>
+      <Ionicons name={icon} size={26} color="#E03A1E" />
+      <View className="ml-3 flex-1 md:ml-4">
+        <Text className="text-[clamp(15.5px,4.8vw,17px)] font-extrabold text-ink-900">{title}</Text>
+        <Text className="mt-0.5 text-[clamp(12px,3.7vw,13px)] text-ink-700" numberOfLines={2}>
           {hint}
         </Text>
       </View>
@@ -70,7 +73,7 @@ function Row({ icon, title, hint, onPress, badge }) {
           <Text className="text-[12px] font-extrabold text-white">{badge}</Text>
         </View>
       ) : null}
-      <Ionicons name="chevron-forward" size={22} color="#1B1B1F" />
+      <Ionicons name="chevron-forward" size={20} color="#1B1B1F" />
     </Pressable>
   );
 }
@@ -177,78 +180,77 @@ export default function Profile() {
         />
 
         {/* ---- who you are ---- */}
-        <View className="-mt-1 flex-row flex-wrap items-center gap-2 px-4 pb-3">
-          <View
-            className="flex-row items-center"
-            style={{ flexGrow: 1, flexShrink: 1, flexBasis: 200 }}
-          >
-            {p.avatarUrl ? (
-              <Image
-                source={{ uri: p.avatarUrl }}
-                style={{ width: 68, height: 68 }}
-                className="rounded-full border-4 border-white bg-ink-100"
-                accessibilityIgnoresInvertColors
-              />
-            ) : (
-              <View
-                className="items-center justify-center rounded-full border-4 border-white bg-brand-500"
-                style={{ width: 68, height: 68 }}
-              >
-                <Text className="text-[32px] font-black text-white">
-                  {(p.fullName || me.data.email || "D")[0].toUpperCase()}
-                </Text>
-              </View>
-            )}
-            <View className="ml-3 flex-1">
-              <Text className="text-[22px] font-black text-ink-900" numberOfLines={2}>
-                {shownName}
-              </Text>
-              {p.phone ? <Text className="text-[15px] text-ink-900">{p.phone}</Text> : null}
-              <Text className="text-[14px] text-ink-700" numberOfLines={2}>
-                {me.data.email ?? (p.phone ? "" : me.data.phone)}
+        <View className="-mt-1 flex-row items-center px-4 pb-4">
+          {p.avatarUrl ? (
+            <Image
+              source={{ uri: p.avatarUrl }}
+              className={`${AVATAR} bg-ink-100`}
+              accessibilityIgnoresInvertColors
+            />
+          ) : (
+            <View className={`${AVATAR} items-center justify-center bg-brand-500`}>
+              <Text className="text-[28px] font-black text-white md:text-[32px]">
+                {(p.fullName || me.data.email || "D")[0].toUpperCase()}
               </Text>
             </View>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setEditing(true)}
-            className="flex-row items-center rounded-full border border-brand-300 bg-white px-3 py-2 active:opacity-70"
-          >
-            <Ionicons name="pencil-outline" size={16} color="#B3191E" />
-            <Text className="ml-1.5 text-[13.5px] font-extrabold text-brand-600">
-              {t("customer.editProfile")}
+          )}
+          <View className="ml-3 min-w-0 flex-1">
+            {/* the pencil stands beside the name, so that the lines below have the whole width */}
+            <View className="flex-row items-center gap-2">
+              <Text
+                className="flex-1 text-[clamp(18px,5.8vw,22px)] font-black leading-[1.2] text-ink-900"
+                numberOfLines={3}
+              >
+                {shownName}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("customer.editProfile")}
+                onPress={() => setEditing(true)}
+                hitSlop={4}
+                className="h-10 w-10 shrink-0 flex-row items-center justify-center rounded-full border border-brand-300 bg-white active:opacity-70 md:w-auto md:px-4"
+              >
+                <Ionicons name="pencil-outline" size={17} color="#B3191E" />
+                <Text className="ml-1.5 hidden text-[13.5px] font-extrabold text-brand-600 md:block">
+                  {t("customer.editProfile")}
+                </Text>
+              </Pressable>
+            </View>
+            {p.phone ? (
+              <Text className="mt-0.5 !whitespace-nowrap text-[clamp(13.5px,4vw,15px)] text-ink-900">
+                {p.phone}
+              </Text>
+            ) : null}
+            <Text className="text-[clamp(13px,3.8vw,14px)] text-ink-700" numberOfLines={3}>
+              {me.data.email ?? (p.phone ? "" : me.data.phone)}
             </Text>
-          </Pressable>
+          </View>
         </View>
 
-        {/* ---- wallet + coupons ---- */}
+        {/* ---- wallet + coupons: the amount has a line of its own and is never cut ---- */}
         <View className="mx-4 mb-4 flex-row items-stretch rounded-3xl bg-white p-3.5" style={CARD}>
-          <View className="flex-1">
+          <View className="min-w-0 flex-1">
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("customer.deatWallet")}
               href="/wallet"
-              className="flex-row items-center active:opacity-70"
+              className="active:opacity-70"
             >
-              <Ionicons name="wallet-outline" size={28} color="#B3191E" />
-              <View className="ml-2 flex-1">
-                <Text className="text-[13px] text-ink-900">{t("customer.deatWallet")}</Text>
-                <Text
-                  className="text-[22px] font-black text-ink-900"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                >
-                  {wallet.data ? formatMoney(wallet.data.balancePaise) : "\u2014"}
-                </Text>
+              <View className="flex-row items-center">
+                <Ionicons name="wallet-outline" size={22} color="#B3191E" />
+                <Text className={TILE_LABEL}>{t("customer.deatWallet")}</Text>
               </View>
+              <Text className="mt-1 !whitespace-nowrap text-[clamp(17px,5.4vw,22px)] font-black text-ink-900">
+                {wallet.data ? formatMoney(wallet.data.balancePaise) : "\u2014"}
+              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               href="/wallet-add"
-              className="mt-2 flex-row items-center self-start rounded-full bg-brand-50 px-3.5 py-2 active:opacity-70"
+              className="mt-2 flex-row items-center self-start rounded-full bg-brand-50 px-3 py-2 active:opacity-70 md:px-3.5"
             >
               <Ionicons name="add" size={16} color="#B3191E" />
-              <Text className="ml-0.5 text-[13px] font-extrabold text-brand-600">
+              <Text className="ml-0.5 !whitespace-nowrap text-[13px] font-extrabold text-brand-600">
                 {t("customer.addMoney")}
               </Text>
             </Pressable>
@@ -257,18 +259,23 @@ export default function Profile() {
           <Pressable
             accessibilityRole="button"
             href="/coupons"
-            className="flex-1 flex-row items-center active:opacity-70"
+            className="min-w-0 flex-1 flex-row items-center active:opacity-70"
           >
-            <Ionicons name="ticket-outline" size={narrow ? 24 : 30} color="#B3191E" />
-            <View className="ml-1.5 flex-1">
-              <Text className="text-[13px] text-ink-900">{t("customer.myCoupons")}</Text>
-              <Text className="text-[16px] font-black text-brand-600" numberOfLines={3}>
+            <View className="min-w-0 flex-1 self-start">
+              <View className="flex-row items-center">
+                <Ionicons name="ticket-outline" size={22} color="#B3191E" />
+                <Text className={TILE_LABEL}>{t("customer.myCoupons")}</Text>
+              </View>
+              <Text
+                className="mt-1 text-[clamp(14.5px,4.6vw,17px)] font-black text-brand-600"
+                numberOfLines={3}
+              >
                 {coupons.data
                   ? t("customer.countAvailable", { count: coupons.data.coupons.length })
                   : "\u2014"}
               </Text>
             </View>
-            {narrow ? null : <Ionicons name="chevron-forward" size={20} color="#B3191E" />}
+            {narrow ? null : <Ionicons name="chevron-forward" size={18} color="#B3191E" />}
           </Pressable>
         </View>
 

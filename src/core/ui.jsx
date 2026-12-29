@@ -1,3 +1,4 @@
+import { Serving } from "@/core/serving";
 import { Stand } from "@/core/stand";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "@/native";
 import { Ionicons } from "@/native/icons";
@@ -144,7 +145,7 @@ export function SectionTitle({ children, action }) {
 export function Loading() {
   return (
     <View className="flex-1 items-center justify-center py-10">
-      <ActivityIndicator size="large" color="#F2511E" />
+      <Serving />
     </View>
   );
 }

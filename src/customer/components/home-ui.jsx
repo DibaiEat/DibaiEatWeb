@@ -326,18 +326,69 @@ function AreaPill() {
       accessibilityRole="button"
       accessibilityLabel={t("customer.changeDeliveryAddress")}
       onPress={openLocationSheet}
-      className="ml-2 shrink flex-row items-center rounded-2xl bg-white px-2 py-1.5 active:opacity-80"
+      className="ml-1.5 shrink flex-row items-center rounded-2xl bg-white px-2 py-1.5 active:opacity-80 min-[360px]:ml-2"
     >
-      <Ionicons name="location" size={20} color={BRAND} />
-      <View className="mx-1 shrink">
+      <Ionicons name="location" size={20} color={BRAND} className="hidden min-[360px]:block" />
+      <View className="mr-1 shrink min-[360px]:mx-1">
         <Text className="text-[12px] font-extrabold text-ink-900" numberOfLines={2}>
           {areaLabel}
         </Text>
-        {pincode ? <Text className="text-[11px] text-ink-700">{pincode}</Text> : null}
+        {pincode ? (
+          <Text className="!whitespace-nowrap text-[11px] text-ink-700">{pincode}</Text>
+        ) : null}
       </View>
       <Ionicons name="chevron-down" size={14} color="#1B1B1F" />
     </Pressable>
   );
+}
+
+/**
+ * The bar at the top of a phone: menu (or back) button, logo and the delivery area. It stays at the top
+ * while the page scrolls, and is a white bar like the one of a big screen as soon as something is under it.
+ * `floating`: for a page whose top has these buttons already (Home): it only comes in further down.
+ */
+export function PhoneBar({ back = false, right = null, onMenu, floating = false }) {
+  const t = useT();
+  const [down, setDown] = useState(false);
+  useEffect(() => {
+    const look = () => setDown(window.scrollY > (floating ? 160 : 4));
+    look();
+    window.addEventListener("scroll", look, { passive: true });
+    return () => window.removeEventListener("scroll", look);
+  }, [floating]);
+  const place = floating
+    ? `fixed inset-x-0 ${down ? "" : "invisible -translate-y-full"}`
+    : "sticky shrink-0";
+  return (
+    <div
+      data-phone-bar=""
+      className={`${place} top-[env(safe-area-inset-top)] z-30 flex h-16 items-center justify-between rounded-b-3xl px-4 pt-1 transition-[background-color,box-shadow,transform,visibility] duration-200 md:hidden ${
+        // the strip above it is the one behind the clock of an installed app
+        down
+          ? "bg-white shadow-[0_8px_24px_rgba(120,40,10,.12)] before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top)] before:bg-white"
+          : ""
+      }`}
+    >
+      <View className="shrink-0 flex-row items-center">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={back ? t("customer.back") : t("customer.menu")}
+          onPress={back ? goBack : onMenu}
+          hitSlop={8}
+          className="mr-2 h-11 w-11 items-center justify-center rounded-full bg-white shadow-md shadow-[#78280A]/10 active:scale-90"
+        >
+          <Ionicons name={back ? "arrow-back" : "menu"} size={back ? 23 : 25} color="#1B1B1F" />
+        </Pressable>
+        <Logo />
+      </View>
+      {right}
+    </div>
+  );
+}
+
+/** Home has its own buttons over the picture at the top; this bar follows once they are out of sight. */
+export function HomeBar({ onMenu }) {
+  return <PhoneBar floating onMenu={onMenu} right={<AreaPill />} />;
 }
 
 /**
@@ -346,59 +397,51 @@ function AreaPill() {
  * red (see "web.redWords") and `art` stands on a yellow table beside it.
  */
 export function AreaHeader({ back = false, showArea = true, right = null, title, subtitle, art }) {
-  const t = useT();
   const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <div
-      className={`relative isolate mb-4 overflow-clip px-4 pb-3 pt-3 md:mb-5 md:overflow-visible md:pb-2 md:pt-6 ${
-        title ? "" : "md:invisible md:h-2 md:p-0"
-      }`}
-    >
-      {title ? (
-        <Waves className="top-10 md:hidden" size="h-[calc(100%-40px)] max-h-[190px] w-[42vw]" />
-      ) : null}
-      <View className="flex-row items-center justify-between md:hidden">
-        <View className="flex-row items-center">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={back ? t("customer.back") : t("customer.menu")}
-            onPress={() => (back ? goBack() : setMenuOpen(true))}
-            hitSlop={8}
-            className="mr-2 h-11 w-11 items-center justify-center rounded-full bg-white shadow-md shadow-[#78280A]/10 active:scale-90"
-          >
-            <Ionicons name={back ? "arrow-back" : "menu"} size={back ? 23 : 25} color="#1B1B1F" />
-          </Pressable>
-          <Logo />
-        </View>
-        {showArea ? <AreaPill /> : right}
-      </View>
-      {title ? (
-        <div className="mt-3 flex items-center justify-between gap-3 md:mt-0 md:min-h-[176px] md:gap-8 md:px-4">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-6">
-              <h1 className="headline lean relative isolate text-balance text-[clamp(25px,7.4vw,31px)] text-[#2A0F0A] md:text-[clamp(38px,3.7vw,64px)] md:[&:lang(hi)]:text-[clamp(36px,3.2vw,54px)]">
-                <TwoTone text={title} />
-                <span className="relative inline-block h-[.7em] w-0">
-                  <Sparks className="-top-[.2em] left-[.2em]" />
-                </span>
-              </h1>
-              {right ? <div className="ml-10 hidden md:block">{right}</div> : null}
+    <>
+      <PhoneBar
+        back={back}
+        onMenu={() => setMenuOpen(true)}
+        right={showArea ? <AreaPill /> : right}
+      />
+      {/* on a phone it starts behind the bar, so that the waves run up beside the logo */}
+      <div
+        className={`relative isolate mb-4 shrink-0 overflow-clip px-4 md:mb-5 md:mt-0 md:overflow-visible md:pb-2 md:pt-6 ${
+          title ? "-mt-16 pb-3 pt-16" : "md:invisible md:h-2 md:p-0"
+        }`}
+      >
+        {title ? (
+          <Waves className="top-10 md:hidden" size="h-[calc(100%-40px)] max-h-[190px] w-[42vw]" />
+        ) : null}
+        {title ? (
+          <div className="mt-1 flex items-center justify-between gap-3 md:mt-0 md:min-h-[176px] md:gap-8 md:px-4">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-6">
+                <h1 className="headline lean relative isolate text-balance text-[clamp(25px,7.4vw,31px)] text-[#2A0F0A] md:text-[clamp(38px,3.7vw,64px)] md:[&:lang(hi)]:text-[clamp(36px,3.2vw,54px)]">
+                  <TwoTone text={title} />
+                  <span className="relative inline-block h-[.7em] w-0">
+                    <Sparks className="-top-[.2em] left-[.2em]" />
+                  </span>
+                </h1>
+                {right ? <div className="ml-10 hidden md:block">{right}</div> : null}
+              </div>
+              {subtitle ? (
+                <p className="mt-2 max-w-xl text-[13.5px] leading-[19px] text-ink-700 md:mt-4 md:text-[18px] md:leading-7">
+                  {subtitle}
+                </p>
+              ) : null}
             </div>
-            {subtitle ? (
-              <p className="mt-2 max-w-xl text-[13.5px] leading-[19px] text-ink-700 md:mt-4 md:text-[18px] md:leading-7">
-                {subtitle}
-              </p>
+            {art ? (
+              <Stand
+                art={art}
+                className="w-[112px] shrink-0 md:mr-[12%] md:w-[clamp(210px,18.5vw,320px)]"
+              />
             ) : null}
           </div>
-          {art ? (
-            <Stand
-              art={art}
-              className="w-[112px] shrink-0 md:mr-[12%] md:w-[clamp(210px,18.5vw,320px)]"
-            />
-          ) : null}
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       {back ? null : <MenuSheet visible={menuOpen} onClose={() => setMenuOpen(false)} />}
-    </div>
+    </>
   );
 }

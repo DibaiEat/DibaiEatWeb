@@ -115,7 +115,10 @@ export function createAuthService({
       return;
     }
     if (code.length !== 6) {
-      log?.error({ digits: code.length }, 'the sign-in page takes 6 digits: set "Email OTP length"');
+      log?.error(
+        { digits: code.length },
+        'the sign-in page takes 6 digits: set "Email OTP length"',
+      );
     }
     const sent = await mailer.send({ to: email, ...codeMail(code) });
     if (sent.ok) return;

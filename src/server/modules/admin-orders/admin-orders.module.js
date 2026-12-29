@@ -68,7 +68,7 @@ const toRow = (o) => ({
 });
 
 /** Super-admin view of every order (service role, so every filter is explicit and validated). */
-export function createAdminOrdersService({ admin, dispatcher }) {
+export function createAdminOrdersService({ admin, dispatcher, settlements }) {
   async function load(orderId) {
     const { data, error } = await admin
       .from("orders")
@@ -93,6 +93,7 @@ export function createAdminOrdersService({ admin, dispatcher }) {
         at: h.created_at,
         note: h.note,
       }));
+    dto.commission = await settlements.forOrder(dto).catch(() => null);
     if (o.driver_id) {
       const [driver, person] = await Promise.all([
         admin
@@ -182,6 +183,7 @@ export function createAdminOrdersService({ admin, dispatcher }) {
         if (takeBack) dispatcher?.trigger(); // straight to the next rider
         return detail(orderId);
       }
+      if (status === "accepted") await settlements.ensureTerms([o.restaurant_id]);
       // Cancelling/rejecting restocks, releases the coupon and refunds paid orders to the wallet.
       const { error } = await admin.rpc("transition_order", {
         p_order_id: orderId,

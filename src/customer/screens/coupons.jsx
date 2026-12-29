@@ -33,6 +33,12 @@ const FILTERS = [
   { key: "flat", label: "customer.flatOff", icon: "cash-outline" },
 ];
 
+/** "20%" is big, "\u20B91,000" a little smaller: the number always fits its coloured part. */
+const bigText = (text) => {
+  if (text.length <= 4) return "text-[26px]";
+  return text.length <= 6 ? "text-[21px]" : "text-[16px]";
+};
+
 function CouponCard({ coupon, tint, onApply }) {
   const t = useT();
   const b = couponBadge(coupon);
@@ -42,53 +48,54 @@ function CouponCard({ coupon, tint, onApply }) {
       style={CARD}
     >
       <View
-        className="w-[27%] items-center justify-center py-4"
+        className="w-[27%] min-w-[84px] max-w-[120px] items-center justify-center px-1 py-4"
         style={{ backgroundColor: tint.bg }}
       >
-        <Text className="text-[12px] font-extrabold" style={{ color: tint.fg }}>
+        <Text className="text-center text-[12px] font-extrabold" style={{ color: tint.fg }}>
           {t(b.top)}
         </Text>
         <Text
-          className="text-[26px] font-black leading-8"
+          className={`!whitespace-nowrap font-black leading-8 ${bigText(b.big)}`}
           style={{ color: tint.fg }}
-          numberOfLines={1}
         >
           {b.big}
         </Text>
-        <Text className="text-[13px] font-extrabold" style={{ color: tint.fg }}>
+        <Text className="text-center text-[13px] font-extrabold" style={{ color: tint.fg }}>
           {t(b.bottom)}
         </Text>
       </View>
-      <View className="flex-1 flex-row items-center px-3 py-3.5">
-        <View className="flex-1 pr-2">
-          <View className="self-start rounded-lg border border-dashed border-brand-600 px-2.5 py-1">
-            <Text className="text-[16px] font-black text-ink-900">{coupon.code}</Text>
-          </View>
-          <Text className="mt-1.5 text-[13.5px] leading-[18px] text-ink-900">
-            {coupon.description || couponText(coupon, t)}
+      <View className="min-w-0 flex-1 px-3 py-3.5">
+        <View className="max-w-full self-start rounded-lg border border-dashed border-brand-600 px-2.5 py-1">
+          <Text className="break-all text-[clamp(14px,4.1vw,16px)] font-black text-ink-900">
+            {coupon.code}
           </Text>
-          {coupon.description ? (
-            <Text className="text-[12.5px] text-ink-700">{couponText(coupon, t)}</Text>
-          ) : null}
-          {coupon.restaurant?.name ? (
-            <Text className="mt-0.5 text-[12px] font-semibold text-brand-600">
-              {t("customer.onlyAtName", { name: coupon.restaurant.name })}
-            </Text>
-          ) : null}
-          {coupon.endsAt ? (
-            <Text className="text-[12px] text-ink-700">
-              {t("customer.endsWhen", { when: formatDateTime(coupon.endsAt) })}
-            </Text>
-          ) : null}
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("customer.applyCode", { code: coupon.code })}
-          onPress={onApply}
-          className="rounded-full bg-brand-600 px-5 py-2.5 active:opacity-80"
-        >
-          <Text className="text-[15px] font-extrabold text-white">{t("customer.apply")}</Text>
-        </Pressable>
+        <Text className="mt-1.5 text-[13.5px] leading-[18px] text-ink-900">
+          {coupon.description || couponText(coupon, t)}
+        </Text>
+        {coupon.description ? (
+          <Text className="mt-0.5 text-[12.5px] text-ink-700">{couponText(coupon, t)}</Text>
+        ) : null}
+        {coupon.restaurant?.name ? (
+          <Text className="mt-0.5 text-[12px] font-semibold text-brand-600">
+            {t("customer.onlyAtName", { name: coupon.restaurant.name })}
+          </Text>
+        ) : null}
+        <View className="mt-auto flex-row items-center justify-between pt-2">
+          <Text className="min-w-0 flex-1 pr-2 text-[12px] text-ink-700">
+            {coupon.endsAt
+              ? t("customer.endsWhen", { when: formatDateTime(coupon.endsAt) })
+              : ""}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("customer.applyCode", { code: coupon.code })}
+            onPress={onApply}
+            className="shrink-0 rounded-full bg-brand-600 px-5 py-2.5 active:opacity-80"
+          >
+            <Text className="text-[15px] font-extrabold text-white">{t("customer.apply")}</Text>
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -145,15 +152,15 @@ export default function Coupons() {
             <img
               src="/art/gift.webp"
               alt=""
-              className="page-art pointer-events-none absolute -right-3 bottom-2 h-[120px] w-[120px] object-contain md:right-[7%] md:top-3 md:h-[calc(100%-24px)] md:w-[230px]"
+              className="page-art pointer-events-none absolute -right-3 bottom-2 h-[clamp(88px,30vw,120px)] w-[clamp(88px,30vw,120px)] object-contain md:right-[7%] md:top-3 md:h-[calc(100%-24px)] md:w-[230px]"
             />
             <Text className="text-[22px] font-black text-white md:text-[26px]">
               {t("customer.getUpTo")}
             </Text>
-            <Text className="text-[44px] font-black leading-[58px] text-yellow-300 md:text-[68px] md:leading-[84px]">
+            <Text className="relative text-[clamp(35px,11.3vw,44px)] font-black leading-[1.3] text-yellow-300 md:text-[68px] md:leading-[84px]">
               {best.big} <Text className="text-white">{t("customer.off")}</Text>
             </Text>
-            <Text className="pr-[100px] text-[15px] font-bold text-white md:text-[18px]">
+            <Text className="pr-[clamp(76px,26vw,100px)] text-[15px] font-bold text-white md:text-[18px]">
               {t("customer.onYourFavouriteRestaurants")}
             </Text>
           </div>

@@ -102,11 +102,11 @@ export default function Addresses() {
                 onPress={() => deliverTo(a.id)}
                 className="flex-row items-center"
               >
-                <View className="h-14 w-14 items-center justify-center rounded-2xl bg-brand-50">
-                  <Ionicons name={info.icon} size={30} color="#B3191E" />
+                <View className="h-12 w-12 items-center justify-center self-start rounded-2xl bg-brand-50 min-[400px]:h-14 min-[400px]:w-14 min-[400px]:self-center">
+                  <Ionicons name={info.icon} size={27} color="#B3191E" />
                 </View>
                 <View className="ml-3 flex-1">
-                  <View className="flex-row items-center">
+                  <View className="flex-row flex-wrap items-center">
                     <Text className="lean text-[20px] font-extrabold text-[#2A0F0A] md:text-[23px]">
                       {title}
                     </Text>
@@ -118,7 +118,7 @@ export default function Addresses() {
                       </View>
                     ) : null}
                   </View>
-                  <Text className="mt-0.5 text-[14.5px] leading-5 text-ink-900" numberOfLines={3}>
+                  <Text className="mt-0.5 text-[14.5px] leading-5 text-ink-900" numberOfLines={7}>
                     {formatAddress(a)}
                   </Text>
                 </View>

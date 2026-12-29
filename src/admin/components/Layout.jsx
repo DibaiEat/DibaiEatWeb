@@ -1,11 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "@/admin/router";
-import { api } from "../lib/api.js";
+import { useAttention } from "../lib/attention.js";
 import { useAuth } from "../state/auth.jsx";
 import { useScope } from "../state/scope.jsx";
-import { Corner } from "@/core/stand";
-import { Logo } from "./brand.jsx";
+import { PanelLogo } from "./brand.jsx";
 import { Icon } from "./icons.jsx";
 import NotificationBell from "./NotificationBell.jsx";
 import QuickSearch from "./QuickSearch.jsx";
@@ -22,8 +20,8 @@ const GROUPS = [
     title: "Operations",
     links: [
       { to: "/orders", label: "Orders", icon: "orders", roles: ALL, badge: "orders" },
-      { to: "/pos", label: "POS", icon: "pos", roles: ALL },
-      { to: "/drivers", label: "Drivers", icon: "truck", roles: ADMIN },
+      { to: "/pos", label: "Counter sale", icon: "pos", roles: ALL },
+      { to: "/drivers", label: "Riders", icon: "scooter", roles: ADMIN },
       { to: "/payouts", label: "Payouts", icon: "wallet", roles: ADMIN },
       { to: "/support", label: "Support chat", icon: "chat", roles: ADMIN, badge: "support" },
     ],
@@ -53,11 +51,37 @@ const GROUPS = [
   },
 ];
 
+/** The four pages at the bottom of a phone; "More" opens the whole menu. */
+const PHONE_TABS = {
+  super_admin: [
+    { to: "/", label: "Home", icon: "home" },
+    { to: "/orders", label: "Orders", icon: "orders", badge: "orders" },
+    { to: "/restaurants", label: "Restaurants", icon: "store" },
+    { to: "/support", label: "Support", icon: "chat", badge: "support" },
+  ],
+  vendor_owner: [
+    { to: "/", label: "Home", icon: "home" },
+    { to: "/orders", label: "Orders", icon: "orders", badge: "orders" },
+    { to: "/pos", label: "Counter sale", icon: "pos" },
+    { to: "/menu", label: "Menu", icon: "menu" },
+  ],
+  store_manager: [
+    { to: "/orders", label: "Orders", icon: "orders", badge: "orders" },
+    { to: "/pos", label: "Counter sale", icon: "pos" },
+    { to: "/menu", label: "Menu", icon: "menu" },
+  ],
+};
+
 const linkClass = ({ isActive }) =>
-  `group flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-bold transition ${
+  `group flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-bold transition max-md:py-3 ${
     isActive
       ? "bg-brand-600 text-white shadow-[0_8px_18px_rgba(216,32,28,.28)]"
       : "text-muted hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-bg"
+  }`;
+
+const tabClass = ({ isActive }) =>
+  `relative flex h-16 w-full flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
+    isActive ? "text-[#D9430F] dark:text-brand-600" : "text-muted"
   }`;
 
 /** Scrolls a menu (never the page) so the link of the page you are on is not hidden outside it. */
@@ -104,22 +128,13 @@ export default function Layout({ children }) {
   const flat = groups.flatMap((g) => g.links);
   const initial = (user.email ?? "?")[0].toUpperCase();
   const hasRestaurants = scope.restaurants.length > 0;
-  // On a phone the restaurant picker only takes room on the pages that follow it.
+  // The restaurant picker is only there on the pages that follow it.
   const needsRestaurant =
     hasRestaurants && (user.role !== "super_admin" || ["/pos", "/menu"].includes(pathname));
+  const tabs = PHONE_TABS[user.role] ?? [];
+  const onTab = tabs.some((l) => l.to === pathname);
 
-  // What is waiting for a person (real counts from the API, refreshed every 30 seconds).
-  const restaurantId = scope.current?.id ?? null;
-  const attention = useQuery({
-    queryKey: ["attention", user.role, restaurantId],
-    queryFn: () =>
-      user.role === "super_admin"
-        ? api.get("/v1/admin/attention")
-        : api.get(`/v1/restaurants/${restaurantId}/attention`),
-    enabled: user.role === "super_admin" || Boolean(restaurantId),
-    refetchInterval: 30_000,
-  });
-  const a = attention.data?.attention;
+  const a = useAttention();
   const badges = {
     orders: (a?.newOrders ?? 0) + (a?.awaitingDriver ?? 0),
     support: a?.openSupport ?? 0,
@@ -135,7 +150,7 @@ export default function Layout({ children }) {
     {
       key: "driver",
       n: a?.awaitingDriver,
-      text: (n) => `${n} ${n === 1 ? "delivery needs" : "deliveries need"} a driver`,
+      text: (n) => `${n} ${n === 1 ? "delivery needs" : "deliveries need"} a rider`,
       to: "/orders",
       icon: "truck",
     },
@@ -157,6 +172,19 @@ export default function Layout({ children }) {
     .filter((w) => w.n > 0)
     .map((w) => ({ key: w.key, text: w.text(w.n), to: w.to, icon: w.icon }));
 
+  const more = (className) => (
+    <button
+      type="button"
+      onClick={() => setOpen(true)}
+      aria-expanded={open}
+      aria-controls="admin-menu"
+      className={className}
+    >
+      <Icon name="list" className="h-6 w-6" />
+      <span>More</span>
+    </button>
+  );
+
   return (
     <div className="flex min-h-screen">
       {open ? (
@@ -173,27 +201,35 @@ export default function Layout({ children }) {
           open ? "translate-x-0" : "invisible -translate-x-full"
         }`}
       >
-        <div className="px-5 pb-4 pt-5">
-          <Logo />
-          <p className="mt-1 text-xs font-bold text-faint">Admin</p>
+        <div className="flex items-start justify-between px-5 pb-4 pt-5">
+          <div>
+            <PanelLogo />
+            <p className="mt-1.5 text-xs font-bold text-muted">Admin</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close menu"
+            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-muted md:hidden"
+          >
+            <Icon name="x" className="h-5 w-5" />
+          </button>
         </div>
 
         <nav
           ref={sideNav}
-          className="flex-1 space-y-5 overflow-y-auto px-3 pb-4 pt-1"
+          className="flex-1 space-y-4 overflow-y-auto px-3 pb-4 pt-1 [scrollbar-width:none]"
           aria-label="Main"
         >
           {groups.map((g) => (
             <div key={g.title ?? "top"}>
               {g.title ? (
-                <div className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-faint">
-                  {g.title}
-                </div>
+                <div className="mb-1 px-3 text-xs font-bold text-faint">{g.title}</div>
               ) : null}
               <div className="space-y-0.5">
                 {g.links.map((l) => (
                   <NavLink key={l.to} to={l.to} end={l.to === "/"} className={linkClass}>
-                    <Icon name={l.icon} className="h-[18px] w-[18px] shrink-0" />
+                    <Icon name={l.icon} className="h-5 w-5 shrink-0" />
                     {l.label}
                     {l.badge && badges[l.badge] > 0 ? (
                       <span className="ml-auto min-w-6 rounded-full bg-brand-600 px-2 py-0.5 text-center text-xs font-bold text-white group-aria-[current=page]:bg-white group-aria-[current=page]:text-[#D8201C]">
@@ -209,7 +245,7 @@ export default function Layout({ children }) {
         </nav>
 
         <div className="p-3">
-          <div className="flex items-center gap-3 rounded-3xl bg-bg p-2.5">
+          <div className="flex items-center gap-3 rounded-2xl border border-line bg-bg p-2.5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">
               {initial}
             </span>
@@ -231,80 +267,84 @@ export default function Layout({ children }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-card px-3 py-2 md:hidden">
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            aria-label="Open menu"
-            aria-expanded={open}
-            aria-controls="admin-menu"
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-ink active:bg-bg"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="h-6 w-6"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          </button>
-          <span className="lean flex-1 truncate text-lg font-extrabold text-title">
-            {flat.find((l) => l.to === pathname)?.label ?? "DEat Admin"}
-          </span>
+        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-card px-4 py-2 md:hidden">
+          <div className="flex-1">
+            <PanelLogo size={22} />
+          </div>
           <QuickSearch links={flat} />
           <NotificationBell items={waiting} />
         </header>
 
         <div
-          className={`flex items-center justify-between gap-3 border-b border-line bg-card px-4 py-2.5 md:px-6 ${
+          className={`mx-auto flex w-full max-w-[1480px] items-center gap-3 px-4 pt-3 md:px-8 md:pt-5 ${
             needsRestaurant ? "" : "max-md:hidden"
           }`}
         >
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            {hasRestaurants ? (
-              <>
-                <span className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-faint">
-                  <Icon name="store" className="h-4 w-4" />{" "}
-                  <span className="max-sm:sr-only">Working on</span>
-                </span>
-                <div className="w-72 min-w-0">
-                  <Select
-                    aria-label="Restaurant"
-                    value={scope.current?.id ?? ""}
-                    onChange={(e) => scope.setCurrentId(e.target.value)}
-                  >
-                    {scope.restaurants.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-              </>
-            ) : null}
-          </div>
-          <div className="hidden items-center gap-2.5 md:flex">
-            <QuickSearch links={flat} />
+          {needsRestaurant ? (
+            <label className="flex min-w-0 items-center gap-2.5 max-md:flex-1">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 dark:bg-card">
+                <Icon name="store" />
+              </span>
+              <span className="sr-only">Working on</span>
+              <Select
+                className="font-bold md:!w-80"
+                value={scope.current?.id ?? ""}
+                onChange={(e) => scope.setCurrentId(e.target.value)}
+              >
+                {scope.restaurants.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          ) : null}
+          <div className="ml-auto hidden items-center gap-2.5 md:flex">
+            <QuickSearch links={flat} wide />
             <NotificationBell items={waiting} />
-            <span
-              title={user.email}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white shadow-sm"
-            >
-              {initial}
-            </span>
           </div>
         </div>
 
-        <div className="relative flex-1">
-          {/* the waves of the shop, behind the page */}
-          <Corner className="right-0 top-0 !block h-[130px] w-[40vw] md:h-[clamp(150px,14vw,250px)] md:w-[clamp(180px,19vw,350px)]" />
-          <Corner className="bottom-0 left-0 h-[clamp(90px,8vw,150px)] w-[clamp(140px,14vw,260px)] rotate-180" />
-          <main className="mx-auto max-w-7xl p-4 md:px-8 md:pb-24 md:pt-4">{children}</main>
-        </div>
+        <main
+          className={`mx-auto w-full max-w-[1480px] flex-1 px-4 pt-4 md:px-8 md:pb-12 md:pt-3 ${
+            onTab ? "max-md:pb-[calc(88px+env(safe-area-inset-bottom))]" : "max-md:pb-8"
+          }`}
+        >
+          {children}
+        </main>
+
+        <nav
+          aria-label="Shortcuts"
+          className={`fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden ${
+            onTab ? "" : "hidden"
+          }`}
+        >
+          <ul className="flex">
+            {tabs.map((l) => (
+              <li key={l.to} className="min-w-0 flex-1">
+                <NavLink to={l.to} end={l.to === "/"} className={tabClass}>
+                  <Icon name={l.icon} className="h-6 w-6" />
+                  {l.label}
+                  {l.badge && badges[l.badge] > 0 ? (
+                    <span className="absolute left-[calc(50%+5px)] top-1.5 min-w-5 rounded-full bg-brand-600 px-1 text-center text-[11px] font-bold leading-5 text-white">
+                      {badges[l.badge] > 99 ? "99+" : badges[l.badge]}
+                      <span className="sr-only"> waiting</span>
+                    </span>
+                  ) : null}
+                </NavLink>
+              </li>
+            ))}
+            <li className="min-w-0 flex-1">{more(tabClass({ isActive: false }))}</li>
+          </ul>
+        </nav>
+        {/* on the other pages of a phone: a round button for the menu */}
+        {onTab ? null : (
+          <div className="fixed bottom-[max(16px,env(safe-area-inset-bottom))] left-4 z-30 md:hidden">
+            {more(
+              "flex h-14 w-14 items-center justify-center rounded-full bg-title text-white shadow-lg dark:bg-brand-600 [&>span]:sr-only",
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

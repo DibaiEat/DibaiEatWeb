@@ -1,74 +1,161 @@
 "use client";
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useT } from "@/core/i18n";
 import { BellButton } from "@/core/partner-screens";
-import { Ionicons } from "@/native/icons";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { router } from "@/native/router";
 import { Alert, Pressable, RefreshControl, ScrollView, Switch, Text, View } from "@/native";
-import { getMenu, getOrders, updateRestaurant } from "@/vendor/api/endpoints";
-import { ErrorState, Loading, Screen, errorText } from "@/vendor/components/ui";
-import { NoRestaurant } from "@/vendor/components/no-restaurant";
-import { itemsLabel } from "@/vendor/components/order-card";
+import { Ionicons } from "@/native/icons";
+import { router } from "@/native/router";
+import { getMenu, getOrders, getStockAlerts, updateRestaurant } from "@/vendor/api/endpoints";
 import {
-  BigButton,
-  BRAND,
-  Panel,
-  StatTile,
-  WelcomeBanner,
-  Wordmark,
-} from "@/vendor/components/vendor-ui";
+  BestSellers,
+  Card,
+  CornerLink,
+  Delta,
+  Kpi,
+  Pills,
+  SalesChart,
+} from "@/vendor/components/dash";
+import { restaurantGate } from "@/vendor/components/gate";
+import { OrderBoard, OrderQueue } from "@/vendor/components/order-card";
+import { ErrorState, Loading, Screen, errorText } from "@/vendor/components/ui";
+import { BigButton, BRAND, Panel, WelcomeBanner, Wordmark } from "@/vendor/components/vendor-ui";
 import { api } from "@/vendor/lib/api";
 import { formatMoney } from "@/vendor/lib/format";
-import { sumDays, useSales } from "@/vendor/lib/sales";
+import { HELP, MANAGE } from "@/vendor/lib/links";
+import { sortQueue } from "@/vendor/lib/queue";
+import { growthPercent, seesMoney, sumDays, useSales } from "@/vendor/lib/sales";
 import { useRestaurant } from "@/vendor/state/restaurant";
 
-const TAB_ONGOING = ["placed", "accepted", "preparing", "ready", "driver_assigned", "picked_up"];
-const NEXT_LABEL = {
-  placed: "partner.review",
-  accepted: "partner.prepare",
-  preparing: "partner.markReady",
-  ready: "partner.waiting",
-};
+const SHORTCUTS = [
+  { path: "/menu-item", label: "partner.addFoodItem", icon: "add-circle" },
+  ...MANAGE,
+  HELP.find((h) => h.path === "/support"),
+];
+const ON_PHONE = 4; // orders shown on a phone before "View all"
 
-/** Seven bars, one per day (the last bar is today). */
-function WeekChart({ daily }) {
+/** One tap to every part of the restaurant that has no tab of its own. */
+function Shortcuts() {
   const t = useT();
-  const days = daily.slice(-7);
-  const max = Math.max(1, ...days.map((d) => d.totalPaise));
-  const names = t("partner.weekInitials").split(" "); // Sunday first
   return (
-    <div className="flex h-24 justify-between lg:h-[270px]">
-      {days.map((d, i) => {
-        const last = i === days.length - 1;
-        const dow = new Date(`${d.date}T00:00:00Z`).getUTCDay();
-        const label = `${d.date}: ${formatMoney(d.totalPaise)}`;
-        return (
-          <div key={d.date} title={label} className="flex h-full flex-1 flex-col items-center">
-            <div className="flex w-full flex-1 items-end justify-center">
-              <div
-                role="img"
-                aria-label={label}
-                className={`w-[60%] rounded-t-lg lg:rounded-t-2xl ${last ? "bg-brand-600" : "bg-brand-100"}`}
-                style={{ height: `${Math.max(5, Math.round((d.totalPaise / max) * 100))}%` }}
-              />
-            </div>
-            <Text className="mt-1 text-[11px] text-ink-500 lg:mt-2 lg:text-[13px]">
-              {names[dow]}
+    <Card title={t("partner.quickActions")}>
+      <div className="grid grid-cols-4 gap-1 lg:grid-cols-8 lg:gap-3">
+        {SHORTCUTS.map((s) => (
+          <Pressable
+            key={s.path}
+            href={s.path}
+            className="items-center rounded-2xl px-0.5 py-2 hover:bg-brand-50 active:opacity-70 lg:border lg:border-ink-100 lg:py-4"
+          >
+            <View className="h-12 w-12 items-center justify-center rounded-2xl bg-brand-50">
+              <Ionicons name={`${s.icon}-outline`} size={24} color={BRAND} />
+            </View>
+            <Text className="mt-1.5 text-center text-[12px] font-semibold leading-4 text-ink-700 lg:text-[13px]">
+              {t(s.label)}
             </Text>
-          </div>
-        );
-      })}
+          </Pressable>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+/** Dishes that are nearly sold out. Nothing at all while there are none. */
+function LowStock({ restaurantId }) {
+  const t = useT();
+  const stock = useQuery({
+    queryKey: ["stock", restaurantId],
+    queryFn: () => getStockAlerts(restaurantId),
+    refetchInterval: 60_000,
+  });
+  const items = stock.data?.items ?? [];
+  if (items.length === 0) return null;
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-2 rounded-[20px] border border-amber-200 bg-amber-50 p-3 lg:mb-5 lg:px-5">
+      <span className="flex items-center gap-2 text-[14px] font-extrabold text-amber-900">
+        <Ionicons name="alert-circle" size={20} />
+        {t("partner.lowStock")}
+      </span>
+      {items.slice(0, 6).map((i) => (
+        <Pressable
+          key={i.itemId}
+          href={{ pathname: "/menu-item", params: { id: i.itemId } }}
+          className="flex-row items-center rounded-full border border-amber-200 bg-white px-3 py-1.5 active:opacity-70"
+        >
+          <Text className="text-[13px] font-semibold text-ink-900">{i.name}</Text>
+          <Text className="ml-2 text-[13px] font-bold text-red-700">
+            {t("partner.stockLeft", { count: i.stockQty })}
+          </Text>
+        </Pressable>
+      ))}
     </div>
+  );
+}
+
+/** Sales of the last week or month: three figures and a column for every day. */
+function SalesOverview({ daily }) {
+  const t = useT();
+  const [period, setPeriod] = useState(7);
+  const now = sumDays(daily, period);
+  const before = sumDays(daily, period, period);
+  const whole = before.days === period;
+  const each = (s) => (s.orders ? Math.round(s.totalPaise / s.orders) : 0);
+  const figures = [
+    {
+      label: t("partner.totalSales"),
+      value: formatMoney(now.totalPaise),
+      delta: whole ? growthPercent(now.totalPaise, before.totalPaise) : null,
+    },
+    {
+      label: t("partner.ordersDelivered"),
+      value: String(now.orders),
+      delta: whole ? growthPercent(now.orders, before.orders) : null,
+    },
+    {
+      label: t("partner.averageOrder"),
+      value: now.orders ? formatMoney(each(now)) : "—",
+      delta: whole && now.orders ? growthPercent(each(now), each(before)) : null,
+    },
+  ];
+  return (
+    <Card
+      title={t("partner.salesOverview")}
+      right={
+        <Pills
+          value={period}
+          onChange={setPeriod}
+          options={[
+            { key: 7, label: t("partner.last7Days") },
+            { key: 30, label: t("partner.last30Days") },
+          ]}
+        />
+      }
+    >
+      <div className="mb-5 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+        {figures.map((f) => (
+          <div key={f.label} className="border-l-[3px] border-[#F7A987] pl-3">
+            <p className="text-[18px] font-extrabold leading-tight text-ink-900 xl:text-[21px]">
+              {f.value}
+            </p>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="text-[13px] leading-snug text-ink-500">{f.label}</p>
+              <Delta percent={f.delta} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <SalesChart key={period} days={daily.slice(-period)} />
+    </Card>
   );
 }
 
 export default function Home() {
   const t = useT();
   const queryClient = useQueryClient();
-  const { restaurant, isLoading, isError, error, refetch } = useRestaurant();
+  const mine = useRestaurant();
+  const { restaurant } = mine;
   const restaurantId = restaurant?.id;
-  const sales = useSales(restaurantId);
+  const sales = useSales(restaurant);
   const active = useQuery({
     queryKey: ["orders", restaurantId, "active"],
     queryFn: () => getOrders(restaurantId, { scope: "active" }),
@@ -86,30 +173,17 @@ export default function Home() {
     onError: (e) => Alert.alert(t("partner.couldNotUpdate"), errorText(e)),
   });
 
-  if (isLoading)
-    return (
-      <Screen>
-        <Loading />
-      </Screen>
-    );
-  if (isError)
-    return (
-      <Screen>
-        <ErrorState error={error} onRetry={refetch} />
-      </Screen>
-    );
-  if (!restaurant)
-    return (
-      <Screen>
-        <NoRestaurant />
-      </Screen>
-    );
+  const gate = restaurantGate(mine);
+  if (gate) return gate;
 
+  const owner = seesMoney(restaurant);
   const daily = sales.data?.report?.daily ?? [];
   const today = sumDays(daily, 1);
-  const ongoing = (active.data?.orders ?? []).filter((o) => TAB_ONGOING.includes(o.status));
+  const yesterday = sumDays(daily, 1, 1);
+  const known = daily.length > 0;
+  const open = sortQueue(active.data?.orders);
+  const menuItems = menu.data?.items ?? [];
   const hasRating = restaurant.rating !== null && restaurant.ratingCount > 0;
-  const refreshing = sales.isRefetching || active.isRefetching;
 
   return (
     <Screen wide>
@@ -125,9 +199,9 @@ export default function Home() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={refreshing}
+            refreshing={sales.isRefetching || active.isRefetching}
             onRefresh={() => {
-              sales.refetch();
+              if (owner) sales.refetch();
               active.refetch();
             }}
             tintColor={BRAND}
@@ -141,7 +215,7 @@ export default function Home() {
           text={t("web.vendorHome")}
           art="combo"
         >
-          <View className="flex-row items-center rounded-full bg-white px-3 py-1.5 border border-ink-100">
+          <View className="flex-row items-center rounded-full border border-ink-100 bg-white px-3 py-1.5">
             <Text
               className={`mr-2 text-[13px] font-extrabold ${restaurant.isOpen ? "text-green-700" : "text-ink-500"}`}
             >
@@ -165,7 +239,7 @@ export default function Home() {
           </Text>
         ) : null}
 
-        {menu.data && !menu.data.items.some((i) => i.isActive) ? (
+        {menu.data && !menuItems.some((i) => i.isActive) ? (
           <Panel className="mb-3">
             <Text className="text-[16px] font-extrabold text-ink-900">
               {t("partner.yourMenuIsEmpty")}
@@ -184,102 +258,106 @@ export default function Home() {
           </Text>
         ) : null}
 
-        <div className="mb-4 grid grid-cols-2 gap-3 lg:mb-5 lg:grid-cols-4 lg:gap-5">
-          <StatTile
-            icon="cash-outline"
-            value={formatMoney(today.totalPaise)}
-            label={t("partner.todaysSales")}
-          />
-          <StatTile
-            icon="bag-handle-outline"
-            value={String(today.orders)}
-            label={t("partner.deliveredToday")}
-          />
-          <StatTile
+        <div
+          className={`mb-3 grid grid-cols-2 gap-3 lg:mb-5 lg:gap-5 ${owner ? "lg:grid-cols-4" : ""}`}
+        >
+          {owner ? (
+            <>
+              <Kpi
+                icon="cash-outline"
+                value={known ? formatMoney(today.totalPaise) : "—"}
+                label={t("partner.todaysSales")}
+                sub={
+                  yesterday.days
+                    ? t("partner.yesterdayWas", { value: formatMoney(yesterday.totalPaise) })
+                    : null
+                }
+              />
+              <Kpi
+                icon="bag-check-outline"
+                value={known ? String(today.orders) : "—"}
+                label={t("partner.deliveredToday")}
+                sub={
+                  yesterday.days
+                    ? t("partner.yesterdayWas", { value: String(yesterday.orders) })
+                    : null
+                }
+              />
+            </>
+          ) : null}
+          <Kpi
             icon="star"
             value={hasRating ? restaurant.rating.toFixed(1) : "—"}
             label={t("customer.rating")}
           />
-          <StatTile
+          <Kpi
             icon="chatbubbles-outline"
             value={String(restaurant.ratingCount)}
             label={t("customer.reviews")}
           />
         </div>
 
-        <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-5">
-          <Panel className="mb-4 lg:!p-6">
-            <View className="mb-2 flex-row items-center justify-between">
-              <Text className="text-[16px] font-extrabold text-ink-900">
-                {t("partner.last7Days")}
-              </Text>
-              <Text className="text-[13px] font-bold text-ink-700">
-                {formatMoney(sumDays(daily, 7).totalPaise)}
-              </Text>
-            </View>
-            {sales.isLoading ? (
-              <Loading />
-            ) : daily.length ? (
-              <WeekChart daily={daily} />
-            ) : (
-              <Text className="py-6 text-center text-ink-500">{t("partner.noSalesYet")}</Text>
-            )}
-          </Panel>
+        <LowStock restaurantId={restaurantId} />
 
-          <View>
-            <View className="mb-2 flex-row items-center justify-between lg:mb-3">
-              <Text className="text-[18px] font-extrabold text-ink-900">
-                {t("partner.ongoingOrders", { length: ongoing.length })}
-              </Text>
-              <Pressable href="/orders" hitSlop={8}>
-                <Text className="text-[14px] font-extrabold text-brand-600">
-                  {t("partner.viewAll")}
-                </Text>
-              </Pressable>
-            </View>
-            {active.isError ? (
+        <div className="flex flex-col lg:gap-5">
+          <section className="mb-4 lg:mb-0 lg:rounded-[20px] lg:border lg:border-ink-100 lg:bg-white lg:p-6 lg:shadow-[0_3px_10px_rgba(27,27,31,.06)]">
+            <div className="mb-3 flex items-center justify-between gap-3 lg:mb-4">
+              <h2 className="lean text-[19px] font-extrabold text-[#2A0F0A] lg:text-[21px]">
+                {t("partner.ongoingOrders", { length: open.length })}
+              </h2>
+              <CornerLink href="/orders" label={t("partner.viewAll")} />
+            </div>
+            {active.isLoading ? (
+              <Loading />
+            ) : active.isError ? (
               <ErrorState error={active.error} onRetry={active.refetch} />
-            ) : ongoing.length === 0 ? (
-              <Panel>
-                <Text className="text-center text-ink-500">
-                  {t("partner.noOngoingOrdersNewOnesAppear")}
-                </Text>
-              </Panel>
             ) : (
-              ongoing.slice(0, 5).map((o) => (
-                <Panel
-                  key={o.id}
-                  className="mb-2.5"
-                  onPress={() =>
-                    router.push({ pathname: "/order/[id]", params: { id: o.id, restaurantId } })
-                  }
-                >
-                  <View className="flex-row items-center">
-                    <View className="mr-3 h-11 w-11 items-center justify-center rounded-xl bg-brand-50">
-                      <Ionicons name="receipt-outline" size={22} color={BRAND} />
-                    </View>
-                    <View className="flex-1">
-                      <Text className="whitespace-nowrap text-[15px] font-extrabold text-ink-900">
-                        #{o.orderNumber}
+              <>
+                <div className="lg:hidden">
+                  {open.length === 0 ? (
+                    <Panel>
+                      <Text className="text-center text-ink-500">
+                        {t("partner.noOngoingOrdersNewOnesAppear")}
                       </Text>
-                      <Text className="text-[13px] text-ink-500">
-                        {itemsLabel(o, t)} · {formatMoney(o.totalPaise)}
-                      </Text>
-                    </View>
-                    <View
-                      className={`ml-2 max-w-[5.5rem] rounded-2xl px-3 py-2 sm:max-w-none sm:px-4 ${o.status === "placed" ? "bg-brand-600" : "bg-brand-50"}`}
-                    >
-                      <Text
-                        className={`text-center text-[13px] font-extrabold ${o.status === "placed" ? "text-white" : "text-brand-600"}`}
-                      >
-                        {t(NEXT_LABEL[o.status] ?? `status.${o.status}`)}
-                      </Text>
-                    </View>
-                  </View>
-                </Panel>
-              ))
+                    </Panel>
+                  ) : (
+                    <OrderQueue
+                      orders={open.slice(0, ON_PHONE)}
+                      restaurantId={restaurantId}
+                      menuItems={menuItems}
+                    />
+                  )}
+                </div>
+                <div className="hidden lg:block">
+                  <OrderBoard orders={open} restaurantId={restaurantId} />
+                </div>
+              </>
             )}
-          </View>
+          </section>
+
+          {owner ? (
+            <div className="lg:grid lg:grid-cols-[1.7fr_1fr] lg:items-stretch lg:gap-5">
+              {sales.isLoading ? (
+                <Loading />
+              ) : sales.isError ? (
+                <ErrorState error={sales.error} onRetry={sales.refetch} />
+              ) : (
+                <>
+                  <SalesOverview daily={daily} />
+                  <Card
+                    title={t("partner.bestSellingDishes")}
+                    right={
+                      <Text className="text-[13px] text-ink-500">{t("partner.last30Days")}</Text>
+                    }
+                  >
+                    <BestSellers items={sales.data.report.topItems} menuItems={menuItems} />
+                  </Card>
+                </>
+              )}
+            </div>
+          ) : null}
+
+          <Shortcuts />
         </div>
       </ScrollView>
     </Screen>

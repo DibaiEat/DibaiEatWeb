@@ -14,7 +14,7 @@ import {
   MenuSheet,
   useFavoriteRestaurants,
 } from "@/customer/components/home-parts";
-import { Promotions } from "@/customer/components/home-ui";
+import { HomeBar, Promotions } from "@/customer/components/home-ui";
 import { AppSoon } from "@/customer/components/landing/app-soon";
 import { Hero } from "@/customer/components/landing/hero";
 import { HungryBand, Ribbon } from "@/customer/components/landing/scenes";
@@ -315,6 +315,7 @@ export default function Home() {
         <HungryBand />
       </ScrollView>
 
+      <HomeBar onMenu={() => setMenuOpen(true)} />
       <MenuSheet visible={menuOpen} onClose={() => setMenuOpen(false)} />
       <FilterSheet
         visible={filterOpen}

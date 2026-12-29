@@ -1,5 +1,4 @@
 import { useT } from "@/core/i18n";
-import { Ionicons } from "@/native/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "@/native/router";
 import { useEffect } from "react";
@@ -7,6 +6,7 @@ import { Text, View } from "@/native";
 import { getMyApplication } from "@/vendor/api/endpoints";
 import { client } from "@/vendor/lib/api";
 import { ErrorState, Loading } from "@/vendor/components/ui";
+import { Stand } from "@/core/stand";
 import { BigButton, Panel } from "@/vendor/components/vendor-ui";
 
 /** Shown to a signed-in person who has no restaurant yet: apply, or see how their application is doing. */
@@ -39,18 +39,12 @@ export function NoRestaurant() {
   const rejected = a?.status === "rejected";
   return (
     <View className="flex-1 justify-center">
-      <Panel className="items-center !p-6">
-        <View className="h-20 w-20 items-center justify-center rounded-full bg-brand-50">
-          <Ionicons
-            name={pending ? "hourglass-outline" : "storefront-outline"}
-            size={40}
-            color="#D9430F"
-          />
-        </View>
-        <Text className="mt-4 text-center text-[20px] font-extrabold text-ink-900">
+      <Panel className="items-center !p-6 lg:!p-10">
+        <Stand art={pending ? "calendar" : "shop"} className="mb-6 w-[220px] lg:w-[270px]" />
+        <Text className="lean text-center text-[25px] font-extrabold leading-tight text-[#2A0F0A] lg:text-[32px]">
           {pending ? t("partner.applicationUnderReview") : t("partner.registerYourRestaurant2")}
         </Text>
-        <Text className="mt-2 text-center text-[14px] text-ink-500">
+        <Text className="mt-2 max-w-[520px] text-center text-[15px] leading-snug text-ink-700">
           {pending
             ? t("partner.weReceivedTheApplicationForThe", { name: a.name })
             : rejected
@@ -61,7 +55,7 @@ export function NoRestaurant() {
               : t("partner.addYourRestaurantDetailsAndThe")}
         </Text>
         {pending ? null : (
-          <View className="mt-5 w-full">
+          <View className="mt-6 w-full max-w-[420px]">
             <BigButton
               title={t("partner.registerRestaurant")}
               onPress={() => router.push("/register")}

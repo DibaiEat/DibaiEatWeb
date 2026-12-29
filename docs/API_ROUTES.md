@@ -8,7 +8,7 @@ without a token, or if any `/v1/admin` route answers a non-admin.
 own restaurant, a customer only their own orders, a driver only their own deliveries) are enforced
 inside each handler and by Postgres row-level security.
 
-160 routes.
+163 routes.
 
 ## Public routes
 
@@ -89,6 +89,8 @@ inside each handler and by Postgres row-level security.
 | GET | `/v1/admin/settings` | super admin |
 | PUT | `/v1/admin/settings` | super admin |
 | GET | `/v1/admin/settlements` | super admin |
+| PUT | `/v1/admin/settlements/commission` | super admin |
+| GET | `/v1/admin/settlements/orders` | super admin |
 | POST | `/v1/admin/settlements/payouts` | super admin |
 | PUT | `/v1/admin/settlements/restaurants/:restaurantId/commission` | super admin |
 | GET | `/v1/admin/stock-alerts` | super admin |
@@ -179,6 +181,7 @@ inside each handler and by Postgres row-level security.
 | GET | `/v1/restaurants/:restaurantId/reports/sales` | signed in |
 | GET | `/v1/restaurants/:restaurantId/reviews` | signed in |
 | GET | `/v1/restaurants/:restaurantId/settlement` | signed in |
+| GET | `/v1/restaurants/:restaurantId/settlement/orders` | signed in |
 | GET | `/v1/restaurants/:restaurantId/staff` | signed in |
 | POST | `/v1/restaurants/:restaurantId/staff` | signed in |
 | DELETE | `/v1/restaurants/:restaurantId/staff/:userId` | signed in |

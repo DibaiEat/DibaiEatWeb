@@ -1,16 +1,17 @@
 "use client";
 
-import { useT } from "@/core/i18n";
-import { Ionicons } from "@/native/icons";
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { router } from "@/native/router";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { FlatList, Text, View } from "@/native";
-import { getOrders } from "@/vendor/api/endpoints";
-import { Button, EmptyState, ErrorState, Loading, Screen } from "@/vendor/components/ui";
-import { PageHeader, Panel, Segmented } from "@/vendor/components/vendor-ui";
-import { formatDateTime, formatMoney } from "@/vendor/lib/format";
+import { useT } from "@/core/i18n";
+import { ScrollView } from "@/native";
+import { getMenu, getOrders } from "@/vendor/api/endpoints";
+import { SearchBox } from "@/vendor/components/dash";
 import { restaurantGate } from "@/vendor/components/gate";
+import { OrderRow } from "@/vendor/components/order-card";
+import { Button, EmptyState, ErrorState, Loading, Screen } from "@/vendor/components/ui";
+import { PageHeader, Segmented } from "@/vendor/components/vendor-ui";
+import { formatDateTime } from "@/vendor/lib/format";
+import { matchesOrder } from "@/vendor/lib/queue";
 import { useRestaurant } from "@/vendor/state/restaurant";
 
 const PAGE = 30;
@@ -18,9 +19,9 @@ const PAGE = 30;
 export default function History() {
   const t = useT();
   const mine = useRestaurant();
-  const { restaurant } = mine;
-  const restaurantId = restaurant?.id;
+  const restaurantId = mine.restaurant?.id;
   const [tab, setTab] = useState("all");
+  const [search, setSearch] = useState("");
 
   const history = useInfiniteQuery({
     queryKey: ["orders", restaurantId, "history"],
@@ -32,103 +33,75 @@ export default function History() {
     getNextPageParam: (last) =>
       last.orders.length === PAGE ? last.orders[last.orders.length - 1].placedAt : undefined,
   });
+  const menu = useQuery({
+    queryKey: ["menu", restaurantId],
+    queryFn: () => getMenu(restaurantId),
+    enabled: Boolean(restaurantId),
+  });
 
   const gate = restaurantGate(mine, t("partner.orderHistory2"));
   if (gate) return gate;
-  if (history.isLoading)
+  if (history.isLoading || history.isError)
     return (
       <Screen>
         <PageHeader title={t("partner.orderHistory2")} />
-        <Loading />
-      </Screen>
-    );
-  if (history.isError)
-    return (
-      <Screen>
-        <PageHeader title={t("partner.orderHistory2")} />
-        <ErrorState error={history.error} onRetry={history.refetch} />
+        {history.isLoading ? (
+          <Loading />
+        ) : (
+          <ErrorState error={history.error} onRetry={history.refetch} />
+        )}
       </Screen>
     );
 
   const orders = history.data.pages
     .flatMap((p) => p.orders)
-    .filter((o) =>
-      tab === "completed"
-        ? o.status === "delivered"
-        : tab === "cancelled"
-          ? o.status !== "delivered"
-          : true,
-    );
+    .filter((o) => tab === "all" || (o.status === "delivered") === (tab === "completed"))
+    .filter((o) => matchesOrder(o, search));
 
   return (
     <Screen wide>
       <PageHeader title={t("partner.orderHistory2")} />
-      <Segmented
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          { key: "all", label: t("customer.all") },
-          { key: "completed", label: t("partner.completed") },
-          { key: "cancelled", label: t("customer.cancelled") },
-        ]}
-      />
-      <FlatList
-        data={orders}
-        keyExtractor={(o) => o.id}
+      <div className="mb-3 lg:mb-2 lg:grid lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] lg:items-start lg:gap-5">
+        <Segmented
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { key: "all", label: t("customer.all") },
+            { key: "completed", label: t("partner.completed") },
+            { key: "cancelled", label: t("customer.cancelled") },
+          ]}
+        />
+        <SearchBox value={search} onChange={setSearch} label={t("partner.searchOrders")} />
+      </div>
+      <ScrollView
         showsVerticalScrollIndicator={false}
-        listClassName="lg:grid lg:grid-cols-2 lg:gap-x-5 lg:gap-y-1 2xl:grid-cols-3"
-        renderItem={({ item: o }) => {
-          const ok = o.status === "delivered";
-          return (
-            <Panel
-              className="mb-2.5 !p-3"
-              onPress={() =>
-                router.push({ pathname: "/order/[id]", params: { id: o.id, restaurantId } })
-              }
-            >
-              <View className="flex-row items-center">
-                <Ionicons
-                  name={ok ? "checkmark-circle-outline" : "close-circle-outline"}
-                  size={30}
-                  color={ok ? "#16A34A" : "#D92D20"}
-                />
-                <View className="ml-3 flex-1">
-                  <Text className="text-[15px] font-extrabold text-ink-900">#{o.orderNumber}</Text>
-                  <Text
-                    className={`text-[12px] font-bold ${ok ? "text-green-700" : "text-red-600"}`}
-                  >
-                    {ok
-                      ? t("partner.completed")
-                      : o.status === "rejected"
-                        ? t("customer.rejected")
-                        : t("customer.cancelled")}
-                    <Text className="font-normal text-ink-500">
-                      {" "}
-                      · {formatDateTime(o.placedAt)}
-                    </Text>
-                  </Text>
-                </View>
-                <Text className="mr-1 text-[15px] font-extrabold text-ink-900">
-                  {formatMoney(o.totalPaise)}
-                </Text>
-                <Ionicons name="chevron-forward" size={18} color="#B8B8C0" />
-              </View>
-            </Panel>
-          );
-        }}
-        ListEmptyComponent={<EmptyState title={t("partner.noOrdersHereYet")} />}
-        ListFooterComponent={
-          history.hasNextPage ? (
+        contentContainerStyle={{ paddingBottom: 24 }}
+      >
+        <div className="flex flex-col gap-3">
+          {orders.map((o) => (
+            <OrderRow
+              key={o.id}
+              order={o}
+              restaurantId={restaurantId}
+              menuItems={menu.data?.items}
+              time={formatDateTime(o.placedAt)}
+            />
+          ))}
+        </div>
+        {orders.length === 0 ? (
+          <EmptyState title={search ? t("customer.nothingHere") : t("partner.noOrdersHereYet")} />
+        ) : null}
+        {history.hasNextPage ? (
+          <div className="mt-3">
             <Button
               title={t("partner.loadMore")}
               variant="secondary"
               loading={history.isFetchingNextPage}
               onPress={() => history.fetchNextPage()}
             />
-          ) : null
-        }
-        contentContainerStyle={{ paddingBottom: 24 }}
-      />
+          </div>
+        ) : null}
+      </ScrollView>
     </Screen>
   );
 }

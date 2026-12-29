@@ -31,7 +31,7 @@ function Subscription({ s, onChanged }) {
     onSuccess: onChanged,
     onError: (e) => Alert.alert(errorText(e)),
   });
-  const days = s.weekdays.map((d) => t(`days.${d}`)).join(" • ");
+  const days = s.weekdays.map((d) => t(`days.${d}`)).join("\u00A0• ");
 
   return (
     <Card className="mb-4 !rounded-[28px] !border-0 !p-5 shadow-[0_10px_30px_rgba(120,40,10,.09)] md:!p-7">
@@ -40,8 +40,8 @@ function Subscription({ s, onChanged }) {
           <Ionicons name="calendar" size={24} color="#7C0909" />
         </View>
         <Text
-          className="flex-1 text-[18px] font-extrabold text-ink-900 md:text-[21px]"
-          numberOfLines={2}
+          className="flex-1 text-[clamp(16px,5vw,18px)] font-extrabold text-ink-900 md:text-[21px]"
+          numberOfLines={4}
         >
           {s.restaurantName ?? ""}
         </Text>
@@ -51,7 +51,7 @@ function Subscription({ s, onChanged }) {
         {s.items.map((i) => `${i.quantity} × ${i.name ?? "…"}`).join(", ")}
       </Text>
       <Text className="mt-1 text-sm text-ink-500">
-        {days} • {s.orderTime}
+        {`${days}\u00A0• ${s.orderTime}`}
       </Text>
       {s.nextRunAt ? (
         <Text className="mt-1 text-sm text-ink-500">

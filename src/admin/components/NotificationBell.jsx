@@ -33,11 +33,13 @@ export default function NotificationBell({ items }) {
         aria-label={
           total > 0 ? `Notifications: ${total} waiting` : "Notifications: nothing waiting"
         }
-        className="relative flex h-10 w-10 items-center justify-center rounded-full border border-line bg-card text-ink shadow-sm hover:border-brand-500 hover:text-brand-700"
+        className="relative flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-ink hover:border-brand-500"
       >
         <Icon name="bell" className="h-[18px] w-[18px]" />
         {total > 0 ? (
-          <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-card bg-red-600" />
+          <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-brand-600 text-center text-[11px] font-bold leading-5 text-white">
+            {total}
+          </span>
         ) : null}
       </button>
 
@@ -45,7 +47,7 @@ export default function NotificationBell({ items }) {
         <div
           role="dialog"
           aria-label="Notifications"
-          className="absolute right-0 top-12 z-40 w-80 rounded-2xl border border-line bg-card p-2 shadow-xl"
+          className="absolute right-0 top-12 z-40 w-[min(20rem,calc(100vw-2rem))] rounded-[24px] border border-line bg-card p-2 shadow-xl"
         >
           <div className="px-3 pb-1 pt-2 text-sm font-bold text-ink">Needs your attention</div>
           {total === 0 ? (

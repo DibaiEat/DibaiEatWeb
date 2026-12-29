@@ -11,7 +11,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PAGE_BG = "#FFF8EE";
 
 const FEATURES = [
-  { icon: "scooter", title: "Live orders", text: "Accept, prepare and assign drivers" },
+  { icon: "scooter", title: "Live orders", text: "Accept, prepare and send a rider" },
   { icon: "menu", title: "Menu & stock", text: "Dishes, prices, coupons and banners" },
   { icon: "chart", title: "Reports", text: "Sales, reviews and support chat" },
 ];
@@ -19,7 +19,7 @@ const FEATURES = [
 // Plain facts about the product (no made-up numbers).
 const HIGHLIGHTS = [
   { icon: "store", title: "Every restaurant", text: "One login for all" },
-  { icon: "box", title: "Live tracking", text: "Orders and drivers" },
+  { icon: "box", title: "Live tracking", text: "Orders and riders" },
   { icon: "lock", title: "Secure", text: "Staff-only access" },
 ];
 

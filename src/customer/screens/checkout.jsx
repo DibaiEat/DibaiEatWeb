@@ -41,11 +41,18 @@ const METHODS = {
   wallet: { icon: "wallet-outline", title: "profile.wallet", hint: null },
 };
 
+/**
+ * One of the two delivery time boxes. On a phone the icon and the mark sit above the words, so that a
+ * word gets the whole width of the box and never breaks in the middle; from 430px on, all in one row.
+ */
+const TIME_BOX =
+  "relative min-w-0 flex-1 flex-col rounded-2xl border px-3 py-2.5 min-[430px]:flex-row min-[430px]:items-center min-[430px]:py-3";
+const TIME_WORDS = "mt-1.5 min-[430px]:ml-2.5 min-[430px]:mt-0 min-[430px]:flex-1";
+const TIME_MARK = "absolute right-2.5 top-2.5 min-[430px]:static";
+
 /** Step 2 of the order: pick the address and how to pay, check the summary, place the order. */
 export default function Checkout() {
   const t = useT();
-  // Two boxes side by side; one under the other on a small phone or with enlarged text.
-  const half = { flexGrow: 1, flexShrink: 1, flexBasis: 135 };
   const queryClient = useQueryClient();
   const c = useCheckout();
   const count = useCart(selectCount);
@@ -197,10 +204,10 @@ export default function Checkout() {
                   accessibilityRole="button"
                   href="/addresses/new"
                   hitSlop={8}
-                  className="flex-row items-center active:opacity-70"
+                  className="ml-2 shrink-0 flex-row items-center active:opacity-70"
                 >
                   <Ionicons name="add" size={20} color="#B3191E" />
-                  <Text className="text-[14px] font-extrabold text-brand-600">
+                  <Text className="!whitespace-nowrap text-[14px] font-extrabold text-brand-600">
                     {t("customer.addNew")}
                   </Text>
                 </Pressable>
@@ -225,13 +232,10 @@ export default function Checkout() {
           {/* ---- delivery time ---- */}
           <Section>
             <SectionTitle icon="time-outline" title={t("customer.deliveryTime2")} />
-            <View className="flex-row flex-wrap gap-2.5">
-              <View
-                className="flex-row items-center rounded-2xl border border-brand-600 bg-brand-50 px-2.5 py-3"
-                style={half}
-              >
+            <View className="flex-row gap-2.5">
+              <View className={`${TIME_BOX} border-brand-600 bg-brand-50`}>
                 <Ionicons name="bicycle-outline" size={24} color={RED} />
-                <View className="ml-2 flex-1">
+                <View className={TIME_WORDS}>
                   <Text className="text-[15px] font-extrabold text-ink-900">
                     {t("customer.standard")}
                   </Text>
@@ -239,7 +243,9 @@ export default function Checkout() {
                     {details.eta ?? t("customer.asSoonAsReady")}
                   </Text>
                 </View>
-                <Ionicons name="checkmark-circle" size={22} color="#B3191E" />
+                <View className={TIME_MARK}>
+                  <Ionicons name="checkmark-circle" size={22} color="#B3191E" />
+                </View>
               </View>
               <Pressable
                 accessibilityRole="button"
@@ -247,11 +253,10 @@ export default function Checkout() {
                   router.push({ pathname: "/schedule", params: { addressId: c.addressId } })
                 }
                 disabled={!c.addressId}
-                className="flex-row items-center rounded-2xl border border-ink-100 bg-white px-2.5 py-3 active:opacity-80"
-                style={half}
+                className={`${TIME_BOX} border-ink-100 bg-white active:opacity-80`}
               >
                 <Ionicons name="calendar-outline" size={24} color={RED} />
-                <View className="ml-2 flex-1">
+                <View className={TIME_WORDS}>
                   <Text className="text-[15px] font-extrabold text-ink-900" numberOfLines={2}>
                     {t("customer.schedule")}
                   </Text>
@@ -259,7 +264,9 @@ export default function Checkout() {
                     {t("customer.setDaysTime")}
                   </Text>
                 </View>
-                <Ionicons name="chevron-forward" size={16} color="#6B6B76" />
+                <View className={TIME_MARK}>
+                  <Ionicons name="chevron-forward" size={18} color="#6B6B76" />
+                </View>
               </Pressable>
             </View>
           </Section>
@@ -278,13 +285,13 @@ export default function Checkout() {
                   accessibilityState={{ selected: on, disabled }}
                   disabled={disabled}
                   onPress={() => setMethod(m)}
-                  className={`mb-2 flex-row items-center rounded-2xl border px-3 py-3 ${
+                  className={`mb-2 flex-row items-center rounded-2xl border px-3 py-3 last:mb-0 ${
                     on ? "border-brand-600 bg-brand-50" : "border-ink-100 bg-white"
                   } ${disabled ? "opacity-50" : "active:opacity-90"}`}
                 >
-                  <Ionicons name={meta.icon} size={28} color={on ? RED : "#3B3B42"} />
-                  <View className="ml-3 flex-1">
-                    <Text className="text-[15.5px] font-extrabold text-ink-900">
+                  <Ionicons name={meta.icon} size={26} color={on ? RED : "#3B3B42"} />
+                  <View className="ml-2.5 flex-1">
+                    <Text className="text-[clamp(14px,4.5vw,15.5px)] font-extrabold text-ink-900">
                       {t(meta.title)}
                     </Text>
                     <Text className="text-[12.5px] text-ink-700">

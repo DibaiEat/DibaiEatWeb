@@ -5,5 +5,11 @@ import { router } from "@/native/router";
 import { api } from "@/vendor/lib/api";
 
 export default function Notifications() {
-  return <NotificationsScreen api={api} onOpenOrder={(id) => router.push(`/order/${id}`)} />;
+  return (
+    <NotificationsScreen
+      api={api}
+      hint="partner.alertsHint"
+      onOpenOrder={(id) => router.push(`/order/${id}`)}
+    />
+  );
 }

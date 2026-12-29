@@ -2,10 +2,12 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Icon } from "../components/icons.jsx";
 import {
   Badge,
   Button,
   Card,
+  Empty,
   Field,
   Input,
   Modal,
@@ -13,7 +15,8 @@ import {
   QueryState,
   RunBadge,
   Select,
-  Table,
+  Switch,
+  SwitchRow,
 } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
 import { dateTime, money, runState, toLocalInput } from "../lib/format.js";
@@ -166,16 +169,14 @@ function CouponForm({ coupon: c, onClose, onDone, restaurants }) {
           )}
         </Field>
       )}
-      <label className="mb-5 mt-1 flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={f.isPublic}
-          onChange={(e) => setF((s) => ({ ...s, isPublic: e.target.checked }))}
-        />
-        Show this coupon to customers in the app (Coupons &amp; Offers). Off = only people who are
-        given the code can use it.
-      </label>
-      <div className="flex justify-end gap-2">
+      <SwitchRow
+        className="mb-4"
+        title="Show it to customers"
+        hint="Under Coupons & Offers. Off: only people who are given the code can use it."
+        checked={f.isPublic}
+        onChange={(isPublic) => setF((s) => ({ ...s, isPublic }))}
+      />
+      <div className="form-actions">
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
@@ -200,90 +201,107 @@ export default function Coupons() {
     { onDone: refresh },
   );
 
-  const columns = [
-    {
-      key: "code",
-      header: "Code",
-      render: (c) => (
-        <div>
-          <span className="font-mono font-bold">{c.code}</span>
-          {c.description ? <div className="text-xs text-muted">{c.description}</div> : null}
-          {c.restaurantId ? (
-            <div className="text-xs text-muted">Only at {nameOf(c.restaurantId)}</div>
-          ) : null}
-        </div>
-      ),
-    },
-    {
-      key: "discount",
-      header: "Discount",
-      render: (c) =>
-        c.discountType === "percent"
-          ? `${c.value}%${c.maxDiscountPaise ? ` (max ${money(c.maxDiscountPaise)})` : ""}`
-          : money(c.value),
-    },
-    { key: "min", header: "Min order", render: (c) => money(c.minOrderPaise) },
-    {
-      key: "used",
-      header: "Used",
-      render: (c) => `${c.usedCount}${c.usageLimit ? ` / ${c.usageLimit}` : ""}`,
-    },
-    {
-      key: "valid",
-      header: "Valid",
-      render: (c) => (
-        <span className="text-xs text-muted">
-          {c.startsAt ? dateTime(c.startsAt) : "now"} to {c.endsAt ? dateTime(c.endsAt) : "no end"}
-        </span>
-      ),
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (c) => (
-        <div className="flex flex-wrap gap-1.5">
-          <RunBadge state={runState(c)} />
-          <Badge tone={c.isPublic ? "brand" : "neutral"}>
-            {c.isPublic ? "Shown in app" : "Code only"}
-          </Badge>
-        </div>
-      ),
-    },
-    {
-      key: "actions",
-      header: "",
-      className: "text-right",
-      render: (c) => (
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setEditing(c)}>
-            Edit
-          </Button>
-          <Button variant="secondary" loading={toggle.busy} onClick={() => toggle.run(c)}>
-            {c.isActive ? "Deactivate" : "Activate"}
-          </Button>
-        </div>
-      ),
-    },
-  ];
-
+  const coupons = list.data?.coupons ?? [];
+  const add = (
+    <Button onClick={() => setCreating(true)}>
+      <Icon name="plus" className="h-4 w-4" /> New coupon
+    </Button>
+  );
   return (
     <>
-      <PageHeader
-        title="Coupons"
-        subtitle="Discount codes: shown in the customer app, or only for people who are given the code"
-        actions={<Button onClick={() => setCreating(true)}>New coupon</Button>}
-      />
-      <Card>
-        <QueryState query={list}>
-          <Table
-            columns={columns}
-            rows={list.data?.coupons ?? []}
-            empty="No coupons yet. Create a code to give customers a discount."
-            emptyIcon="ticket"
-            emptyAction={<Button onClick={() => setCreating(true)}>New coupon</Button>}
-          />
-        </QueryState>
-      </Card>
+      <PageHeader title="Coupons" subtitle="Codes that give customers a discount" actions={add} />
+      <QueryState query={list}>
+        {coupons.length === 0 ? (
+          <Card>
+            <Empty icon="ticket" action={add}>
+              No coupons yet. Create a code to give customers a discount.
+            </Empty>
+          </Card>
+        ) : (
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-3 md:gap-5">
+            {coupons.map((c) => {
+              const percent = c.discountType === "percent";
+              const running = runState(c) === "active";
+              return (
+                <li
+                  key={c.id}
+                  className="flex overflow-hidden rounded-[24px] border border-line bg-card shadow-soft dark:shadow-none"
+                >
+                  {/* the stub of the ticket */}
+                  <div
+                    className={`relative flex w-20 shrink-0 min-[360px]:w-[104px] flex-col items-center justify-center px-2 text-center text-white xl:w-32 ${running ? "bg-[linear-gradient(160deg,#B80F14,#F04423)]" : "bg-[#7A6E68]"}`}
+                  >
+                    <span className="lean text-[26px] font-extrabold leading-none md:text-3xl">
+                      {percent ? `${c.value}%` : money(c.value)}
+                    </span>
+                    <span className="mt-1 text-sm font-extrabold">OFF</span>
+                    {percent && c.maxDiscountPaise ? (
+                      <span className="mt-1.5 text-xs">up to {money(c.maxDiscountPaise)}</span>
+                    ) : null}
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-2 inset-y-3 border-r-[6px] border-dotted border-card"
+                    />
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col p-4 pl-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="min-w-0 break-all rounded-lg border-2 border-dashed border-brand-600 bg-brand-50 px-2.5 py-1 font-mono text-[15px] font-bold text-brand-700 dark:bg-bg dark:text-brand-100">
+                        {c.code}
+                      </span>
+                      <Switch
+                        label={`${c.code} on`}
+                        checked={c.isActive}
+                        disabled={toggle.busy}
+                        onChange={() => toggle.run(c)}
+                      />
+                    </div>
+                    {c.description ? (
+                      <p className="mt-2 break-words text-sm font-bold text-ink">{c.description}</p>
+                    ) : null}
+                    <p className="mt-1 text-[13px] leading-snug text-muted">
+                      {[
+                        c.minOrderPaise ? `Orders from ${money(c.minOrderPaise)}` : "Any order",
+                        c.restaurantId ? `only at ${nameOf(c.restaurantId)}` : "all restaurants",
+                        c.startsAt && new Date(c.startsAt) > new Date()
+                          ? `from ${dateTime(c.startsAt)}`
+                          : null,
+                        c.endsAt ? `until ${dateTime(c.endsAt)}` : "no end date",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      <RunBadge state={runState(c)} />
+                      <Badge tone={c.isPublic ? "brand" : "neutral"}>
+                        {c.isPublic ? "Customers see it" : "Code only"}
+                      </Badge>
+                    </div>
+                    <div className="mt-auto flex items-end justify-between gap-3 pt-3">
+                      <div className="min-w-0 flex-1 text-[13px] text-muted">
+                        Used <b className="text-ink">{c.usedCount}</b>
+                        {c.usageLimit ? ` of ${c.usageLimit}` : " times"}
+                        {c.usageLimit ? (
+                          <span className="mt-1 block h-2 max-w-40 overflow-hidden rounded-full bg-bg ring-1 ring-line">
+                            <span
+                              className="block h-full rounded-full bg-brand-600"
+                              style={{
+                                width: `${Math.min(100, (c.usedCount / c.usageLimit) * 100)}%`,
+                              }}
+                            />
+                          </span>
+                        ) : null}
+                      </div>
+                      <Button variant="secondary" onClick={() => setEditing(c)}>
+                        <Icon name="edit" className="h-4 w-4" /> Edit
+                      </Button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </QueryState>
       {creating ? (
         <CouponForm
           restaurants={scope.restaurants}

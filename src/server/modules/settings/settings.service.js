@@ -63,6 +63,9 @@ const settingsSchema = z.object({
   // Which payment methods customers may choose (online also needs Razorpay to be configured).
   paymentMethods: paymentMethodsSchema.default({ cod: true, wallet: true, razorpay: true }),
   timezone: timezoneSchema.default("Asia/Kolkata"),
+  // DEat's share of the food sales of a restaurant without a rate of its own (1500 = 15%). Changed on
+  // the Payouts page (settlements), because the restaurants on this rate change with it.
+  commissionBps: z.number().int().min(0).max(5000).default(1500),
 });
 
 const CACHE_MS = 30_000;
@@ -73,6 +76,9 @@ const KEYS = {
   currency: "currency",
   delivery: "delivery",
   dispatch: "dispatch",
+  paymentMethods: "payment_methods",
+  timezone: "timezone",
+  commissionBps: "commission_bps",
 };
 
 /**
@@ -97,6 +103,7 @@ export function createSettingsService({ admin }) {
         dispatch: byKey.dispatch,
         paymentMethods: byKey.payment_methods,
         timezone: byKey.timezone,
+        commissionBps: byKey.commission_bps,
       });
       if (!parsed.success) throw new Error("app_settings are invalid");
       cache = { at: Date.now(), value: parsed.data };

@@ -8,6 +8,11 @@ import { safeText } from "../../common/schemas.js";
 import { recordAudit } from "../admin/audit.js";
 
 const restaurantParams = z.strictObject({ restaurantId: z.uuid() });
+const ledgerQuery = z.strictObject({
+  before: z.iso.datetime({ offset: true }).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+const adminLedgerQuery = ledgerQuery.extend({ restaurantId: z.uuid().optional() });
 const commissionSchema = z.strictObject({ commissionBps: z.number().int().min(0).max(5000) });
 const payoutSchema = z
   .strictObject({
@@ -20,6 +25,29 @@ const payoutSchema = z
   .refine((b) => Boolean(b.restaurantId) !== Boolean(b.driverId), {
     message: "Choose a restaurant or a rider",
   });
+
+const LEDGER =
+  "order_id, restaurant_id, sales_paise, commission_paise, created_at, orders(order_number, payment_method, total_paise), restaurants(name)";
+
+/** What an order means for the restaurant. The database rounds the commission in the same way. */
+const share = (salesPaise, commissionPaise) => ({
+  salesPaise,
+  commissionPaise,
+  earnedPaise: salesPaise - commissionPaise,
+  // The rate this order was charged with, to a tenth of a percent.
+  commissionBps: salesPaise > 0 ? Math.round((commissionPaise * 1000) / salesPaise) * 10 : 0,
+});
+
+const toLedgerRow = (l) => ({
+  id: l.order_id,
+  orderNumber: l.orders?.order_number ?? null,
+  paymentMethod: l.orders?.payment_method ?? null,
+  totalPaise: l.orders?.total_paise ?? null,
+  restaurantId: l.restaurant_id,
+  restaurantName: l.restaurants?.name ?? null,
+  at: l.created_at,
+  ...share(l.sales_paise, l.commission_paise),
+});
 
 const toPayout = (p) => ({
   id: p.id,
@@ -41,7 +69,49 @@ const toBalance = (b) => ({
  * and a rider the delivery fees they earned. The sums live in the database; the tables are server
  * only, so every read and write here is authorized explicitly.
  */
-export function createSettlementsService({ admin, access }) {
+export function createSettlementsService({ admin, access, settings }) {
+  /**
+   * Gives restaurants without a commission the general one. The database charges a restaurant without
+   * a row nothing, so this runs before an order can be delivered. Never changes a row that exists.
+   */
+  async function ensureTerms(restaurantIds) {
+    if (restaurantIds.length === 0) return;
+    const { commissionBps } = await settings.get();
+    const { error } = await admin.from("restaurant_terms").upsert(
+      restaurantIds.map((id) => ({ restaurant_id: id, commission_bps: commissionBps })),
+      { onConflict: "restaurant_id", ignoreDuplicates: true },
+    );
+    throwDbError(error);
+  }
+
+  /** Delivered orders, newest first, with the commission each one was charged. */
+  async function ledger({ restaurantId, before, limit }) {
+    let query = admin.from("restaurant_ledger").select(LEDGER);
+    if (restaurantId) query = query.eq("restaurant_id", restaurantId);
+    if (before) query = query.lt("created_at", before);
+    const { data, error } = await query.order("created_at", { ascending: false }).limit(limit);
+    throwDbError(error);
+    return (data ?? []).map(toLedgerRow);
+  }
+
+  /** Did the restaurant itself give this discount? (A DEat-wide coupon is paid by DEat.) */
+  async function isOwnCoupon(order) {
+    const { data, error } = await admin
+      .from("orders")
+      .select("coupon_id")
+      .eq("id", order.id)
+      .maybeSingle();
+    throwDbError(error);
+    if (!data?.coupon_id) return false;
+    const { data: coupon, error: couponError } = await admin
+      .from("coupons")
+      .select("restaurant_id")
+      .eq("id", data.coupon_id)
+      .maybeSingle();
+    throwDbError(couponError);
+    return coupon?.restaurant_id === order.restaurantId;
+  }
+
   async function call(name, args) {
     const { data, error } = await admin.rpc(name, args);
     if (error) throw new Error(`${name} failed: ${error.code ?? "unknown"}`);
@@ -65,6 +135,38 @@ export function createSettlementsService({ admin, access }) {
   }
 
   return {
+    ensureTerms,
+    adminLedger: ledger,
+
+    /**
+     * The commission of one order (from toOrderDto): what was charged when it is delivered, before that
+     * what it will be. Null when there is none: an in-store sale, or an order that was not fulfilled.
+     */
+    async forOrder(order) {
+      if (order.paymentMethod?.startsWith("pos_")) return null;
+      if (["cancelled", "rejected"].includes(order.status)) return null;
+      if (order.status === "delivered") {
+        const { data, error } = await admin
+          .from("restaurant_ledger")
+          .select("sales_paise, commission_paise")
+          .eq("order_id", order.id)
+          .maybeSingle();
+        throwDbError(error);
+        return data ? { ...share(data.sales_paise, data.commission_paise), final: true } : null;
+      }
+      const { data: terms, error } = await admin
+        .from("restaurant_terms")
+        .select("commission_bps")
+        .eq("restaurant_id", order.restaurantId)
+        .maybeSingle();
+      throwDbError(error);
+      const bps = terms?.commission_bps ?? (await settings.get()).commissionBps;
+      const own = order.discountPaise > 0 && (await isOwnCoupon(order)) ? order.discountPaise : 0;
+      const sales = Math.max(0, order.subtotalPaise - own);
+      const commission = Math.floor((sales * bps + 5_000) / 10_000);
+      return { ...share(sales, commission), commissionBps: bps, final: false };
+    },
+
     async adminOverview() {
       const [restaurants, drivers, payouts] = await Promise.all([
         admin.from("restaurants").select("id, name, status").order("name").limit(2000),
@@ -75,6 +177,8 @@ export function createSettlementsService({ admin, access }) {
       const places = restaurants.data ?? [];
       const riders = drivers.data ?? [];
       const riderIds = riders.map((r) => r.user_id);
+      await ensureTerms(places.map((r) => r.id));
+      const { commissionBps } = await settings.get();
       const [balances, due, cash] = await Promise.all([
         inChunks(
           "restaurant_balances",
@@ -99,6 +203,7 @@ export function createSettlementsService({ admin, access }) {
       const cashOf = by(cash, "driver_id");
       const nameOf = by(places, "id");
       return {
+        commissionBps,
         restaurants: places.map((r) => ({
           id: r.id,
           name: r.name,
@@ -151,6 +256,33 @@ export function createSettlementsService({ admin, access }) {
       return { restaurantId, commissionBps };
     },
 
+    /**
+     * The commission for everybody: every restaurant that has the general rate now, and new ones. A
+     * restaurant with a rate of its own keeps it. Past orders do not change. The setting is saved last,
+     * so after a failure the same call can simply be repeated.
+     */
+    async setGeneralCommission(actorId, commissionBps) {
+      settings.invalidate();
+      const { commissionBps: old } = await settings.get();
+      const { data: places, error } = await admin.from("restaurants").select("id").limit(2000);
+      throwDbError(error);
+      await ensureTerms((places ?? []).map((r) => r.id));
+      await recordAudit(admin, {
+        actorId,
+        action: "settlements.commission_changed",
+        targetType: "settings",
+        targetId: "commission_bps",
+        metadata: { from: old, to: commissionBps },
+      });
+      const { error: saveError } = await admin
+        .from("restaurant_terms")
+        .update({ commission_bps: commissionBps, updated_at: new Date().toISOString() })
+        .eq("commission_bps", old);
+      throwDbError(saveError);
+      await settings.update(actorId, { commissionBps });
+      return { commissionBps };
+    },
+
     async recordPayout(actorId, { restaurantId, driverId, amountPaise, method, reference }) {
       await recordAudit(admin, {
         actorId,
@@ -180,11 +312,18 @@ export function createSettlementsService({ admin, access }) {
     /** The owner's view of their own money. Managers do not see it. */
     async forRestaurant(user, restaurantId) {
       await access.assertOwner(user, restaurantId);
+      await ensureTerms([restaurantId]);
       const [balances, payouts] = await Promise.all([
         call("restaurant_balances", { p_restaurant_ids: [restaurantId] }),
         recentPayouts("restaurant_id", restaurantId, 20),
       ]);
       return { ...toBalance(balances[0]), payouts: payouts.map(toPayout) };
+    },
+
+    /** The owner's delivered orders with the commission of each one. */
+    async ledgerForRestaurant(user, restaurantId, page) {
+      await access.assertOwner(user, restaurantId);
+      return ledger({ ...page, restaurantId });
     },
 
     /** The rider's own pay (called with the signed-in rider's id only). */
@@ -203,6 +342,12 @@ export function createAdminSettlementsRouter({ settlements }) {
   const router = Router();
   router.get("/", async (_req, res) => {
     res.json(await settlements.adminOverview());
+  });
+  router.get("/orders", validate("query", adminLedgerQuery), async (req, res) => {
+    res.json({ orders: await settlements.adminLedger(req.query) });
+  });
+  router.put("/commission", validate("body", commissionSchema), async (req, res) => {
+    res.json(await settlements.setGeneralCommission(req.auth.id, req.body.commissionBps));
   });
   router.put(
     "/restaurants/:restaurantId/commission",
@@ -233,6 +378,17 @@ export function createRestaurantSettlementRouter({ settlements }) {
     validate("params", restaurantParams),
     async (req, res) => {
       res.json(await settlements.forRestaurant(req.auth, req.params.restaurantId));
+    },
+  );
+  router.get(
+    "/:restaurantId/settlement/orders",
+    requireStaff,
+    validate("params", restaurantParams),
+    validate("query", ledgerQuery),
+    async (req, res) => {
+      res.json({
+        orders: await settlements.ledgerForRestaurant(req.auth, req.params.restaurantId, req.query),
+      });
     },
   );
   return router;

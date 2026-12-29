@@ -45,14 +45,23 @@ export const dateTime = (iso) => {
       });
 };
 
+/** "just now", "12 min ago", "3 h ago"; older than a day: the date and time. */
+export const ago = (iso, now = Date.now()) => {
+  const min = Math.floor((now - new Date(iso).getTime()) / 60_000);
+  if (!Number.isFinite(min)) return "";
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  return min < 24 * 60 ? `${Math.floor(min / 60)} h ago` : dateTime(iso);
+};
+
 export const STATUS_LABELS = {
-  placed: "Placed",
+  placed: "New",
   accepted: "Accepted",
   rejected: "Rejected",
   preparing: "Preparing",
   ready: "Ready",
-  driver_assigned: "Driver assigned",
-  picked_up: "Picked up",
+  driver_assigned: "Rider coming",
+  picked_up: "On the way",
   delivered: "Delivered",
   cancelled: "Cancelled",
 };

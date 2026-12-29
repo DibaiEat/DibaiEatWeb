@@ -154,6 +154,11 @@
     margin: auto;
     border-radius: 1.75rem;
   }
+  /* a dish: only as high as what there is to say about it */
+  .rn-sheet-full:has(> .dish-sheet) {
+    height: auto;
+    max-height: 94dvh;
+  }
 }
 
 /* A phone browser zooms into any field with smaller text, and stays zoomed. */
@@ -977,4 +982,144 @@
   .hero-shop-art {
     mask-image: linear-gradient(to right, transparent, #000 34%);
   }
+}
+/* ---- while a page loads (src/core/serving.jsx) ----
+   One round takes 1.5s: crouch, jump with the lid flying up, land. It waits a moment before it shows, so that
+   a page which is there at once does not flash. */
+@keyframes serving-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes serving-dish {
+  0%,
+  100% {
+    transform: none;
+  }
+  14% {
+    transform: translateY(2px) scale(1.05, 0.93);
+  }
+  42% {
+    transform: translateY(-7px) rotate(-3deg) scale(0.98, 1.03);
+  }
+  72% {
+    transform: translateY(1px) scale(1.04, 0.95);
+  }
+  86% {
+    transform: translateY(-1.5px) scale(0.99, 1.01);
+  }
+}
+@keyframes serving-lid {
+  0%,
+  16%,
+  74%,
+  100% {
+    transform: none;
+  }
+  40% {
+    transform: translate(-7px, -25px) rotate(-17deg);
+  }
+  54% {
+    transform: translate(-5px, -23px) rotate(-10deg);
+  }
+}
+@keyframes serving-food {
+  0%,
+  18%,
+  76%,
+  100% {
+    transform: scale(0.8, 0.7);
+  }
+  42% {
+    transform: translateY(-3px) scale(1.06, 1.1);
+  }
+  56% {
+    transform: none;
+  }
+}
+@keyframes serving-spark {
+  0%,
+  24%,
+  66%,
+  100% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  42% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes serving-wind {
+  0% {
+    transform: translateX(16px) scaleX(0.2);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-10px);
+    opacity: 0;
+  }
+}
+@keyframes serving-shadow {
+  0%,
+  100% {
+    transform: none;
+  }
+  42% {
+    transform: scaleX(0.74);
+    opacity: 0.09;
+  }
+}
+.serving {
+  overflow: visible;
+  animation: serving-in 0.25s ease-out 0.15s backwards;
+}
+.serving-dish,
+.serving-food {
+  transform-origin: 86px 84px;
+}
+.serving-lid {
+  transform-origin: 86px 80px;
+}
+.serving-spark {
+  transform-origin: 108px 62px;
+  opacity: 0;
+}
+.serving-shadow {
+  transform-origin: 86px 100px;
+  opacity: 0.17;
+}
+.serving-wind {
+  transform-box: fill-box;
+  transform-origin: right;
+  animation: serving-wind 0.75s linear infinite;
+}
+.serving-wind:nth-child(2) {
+  animation-delay: -0.45s;
+}
+.serving-wind:nth-child(3) {
+  animation-delay: -0.2s;
+}
+.serving-dish {
+  animation: serving-dish 1.5s ease-in-out infinite;
+}
+.serving-lid {
+  animation: serving-lid 1.5s cubic-bezier(0.35, 0, 0.3, 1) infinite;
+}
+.serving-food {
+  animation: serving-food 1.5s ease-in-out infinite;
+}
+.serving-spark {
+  animation: serving-spark 1.5s ease-out infinite;
+}
+.serving-shadow {
+  animation: serving-shadow 1.5s ease-in-out infinite;
+}
+
+/* A hint that is longer than its field ends in "..." instead of in the middle of a letter. */
+input {
+  text-overflow: ellipsis;
 }

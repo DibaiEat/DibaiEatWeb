@@ -16,10 +16,14 @@ import { formatDateTime, formatMoney } from "@/customer/lib/format";
 
 const Row = ({ label, value, bold }) => (
   <View className="flex-row items-center justify-between border-b border-ink-100 py-2.5 last:border-b-0">
-    <Text className={`text-[15px] ${bold ? "font-extrabold text-ink-900" : "text-ink-700"}`}>
+    <Text
+      className={`min-w-0 shrink pr-3 text-[15px] ${bold ? "font-extrabold text-ink-900" : "text-ink-700"}`}
+    >
       {label}
     </Text>
-    <Text className={`text-[15px] ${bold ? "font-extrabold" : "font-semibold"} text-ink-900`}>
+    <Text
+      className={`shrink-0 !whitespace-nowrap text-[15px] ${bold ? "font-extrabold" : "font-semibold"} text-ink-900`}
+    >
       {value}
     </Text>
   </View>

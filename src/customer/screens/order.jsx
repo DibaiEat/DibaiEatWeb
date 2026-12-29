@@ -23,6 +23,7 @@ import { AreaHeader, Promotions } from "@/customer/components/home-ui";
 import { OrderTracker } from "@/customer/components/order-ui";
 import { Button, ErrorState, Loading, Screen, errorText } from "@/customer/components/ui";
 import { foodEmoji } from "@/customer/lib/emoji";
+import { RestaurantPhoto } from "@/customer/components/restaurant-photo";
 import { foodImage } from "@/customer/lib/food-images";
 import {
   ACTIVE_STATUSES,
@@ -39,11 +40,13 @@ import {
   isAwaitingPayment,
   isClosed,
   mapPoints,
+  isUnanswered,
   orderEta,
   riderInfo,
 } from "@/customer/lib/orders";
 import { openPaymentPage } from "@/customer/lib/payment";
 import { useCartDetails } from "@/customer/lib/use-checkout";
+import { isDialablePhone } from "@/shared/links";
 
 /** What stands on the table beside the title, by the state of the order. */
 const ART = {
@@ -57,21 +60,19 @@ const ART = {
 
 const MAP_COLORS = { restaurant: "#D9430F", home: "#1B1B1F", rider: "#15803D" };
 
+const THUMB = "h-[50px] w-[60px] shrink-0 rounded-xl min-[360px]:h-14 min-[360px]:w-[70px]";
+
 function Thumb({ dish, name }) {
   const art = foodImage(name, { veg: dish?.isVeg });
   return dish?.imageUrl ? (
     <Image
       source={{ uri: dish.imageUrl }}
-      style={{ width: 70, height: 56 }}
-      className="rounded-xl bg-ink-100"
+      className={`${THUMB} bg-ink-100`}
       resizeMode="cover"
       accessibilityIgnoresInvertColors
     />
   ) : (
-    <View
-      className="items-center justify-center rounded-xl bg-brand-50"
-      style={{ width: 70, height: 56 }}
-    >
+    <View className={`${THUMB} items-center justify-center bg-brand-50`}>
       {art ? (
         <Image
           source={art}
@@ -89,7 +90,7 @@ function Thumb({ dish, name }) {
 export default function OrderScreen() {
   const t = useT();
   const { width, fontScale } = useWindowDimensions();
-  const narrow = width / fontScale < 350; // time and address under each other
+  const narrow = width / fontScale < 430; // time and address under each other
   const { id } = useLocalSearchParams();
   const queryClient = useQueryClient();
 
@@ -150,9 +151,12 @@ export default function OrderScreen() {
   const awaitingPayment = isAwaitingPayment(o);
   const rider = active ? riderInfo(o) : null;
   const eta = orderEta(o);
+  const unanswered = isUnanswered(o);
   const points = active && !awaitingPayment ? mapPoints(o, t) : [];
   const r = details.restaurant;
   const hasRating = r && r.rating !== null && r.rating !== undefined && r.ratingCount > 0;
+  // Shown as soon as the restaurant has saved its phone number (restaurant panel, or the admin panel).
+  const canCall = isDialablePhone(o.restaurant?.phone);
   const count = o.items?.reduce((n, i) => n + i.quantity, 0) ?? 0;
   const paidWith =
     o.paymentMethod === "cod"
@@ -203,9 +207,9 @@ export default function OrderScreen() {
         <View className="xl:grid xl:grid-cols-2 xl:items-start">
           <View>
             {/* ---- number and time ---- */}
-            <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1 px-5 pb-4">
+            <View className="flex-row items-center gap-3 px-5 pb-4">
               <View
-                className={`h-11 w-11 items-center justify-center rounded-full ${
+                className={`h-11 w-11 shrink-0 items-center justify-center rounded-full ${
                   closed ? "bg-red-600" : awaitingPayment ? "bg-amber-500" : "bg-green-600"
                 }`}
               >
@@ -215,15 +219,20 @@ export default function OrderScreen() {
                   color="#fff"
                 />
               </View>
-              <View className="rounded-full bg-white px-4 py-2.5 shadow-[0_6px_16px_rgba(120,40,10,.08)]">
-                <Text className="text-[14px] text-ink-900">
-                  {t("customer.orderId2")}{" "}
-                  <Text className="font-extrabold text-brand-600" selectable>
-                    #{o.orderNumber}
+              {/* the time stands under the number on a phone, beside it on a big screen */}
+              <View className="min-w-0 items-start gap-1 md:flex-row md:items-center md:gap-3">
+                <View className="rounded-full bg-white px-3.5 py-2 shadow-[0_6px_16px_rgba(120,40,10,.08)] md:px-4 md:py-2.5">
+                  <Text className="text-[clamp(12.5px,3.9vw,14px)] text-ink-900">
+                    {t("customer.orderId2")}{" "}
+                    <Text className="font-extrabold text-brand-600" selectable>
+                      #{o.orderNumber}
+                    </Text>
                   </Text>
+                </View>
+                <Text className="px-3.5 text-[13px] text-ink-700 md:px-0">
+                  {formatDateTime(o.placedAt)}
                 </Text>
               </View>
-              <Text className="text-[13px] text-ink-700">{formatDateTime(o.placedAt)}</Text>
             </View>
 
             {awaitingPayment ? (
@@ -254,7 +263,7 @@ export default function OrderScreen() {
 
             {/* ---- estimate + address ---- */}
             <Section className={narrow ? "" : "flex-row items-center"}>
-              {eta && !awaitingPayment ? (
+              {(eta || unanswered) && !awaitingPayment ? (
                 <View
                   className={`flex-row items-center ${narrow ? "mb-3 border-b border-ink-100 pb-3" : "mr-2 flex-1 border-r border-ink-100 pr-2"}`}
                 >
@@ -263,7 +272,11 @@ export default function OrderScreen() {
                     <Text className="text-[13px] text-ink-900">
                       {t("customer.estimatedDelivery")}
                     </Text>
-                    <Text className="text-[22px] font-black text-brand-700">{eta}</Text>
+                    <Text
+                      className={`font-black text-brand-700 ${eta ? "text-[22px]" : "text-[15px]"}`}
+                    >
+                      {eta ?? t("customer.waitingForTheRestaurant")}
+                    </Text>
                   </View>
                 </View>
               ) : null}
@@ -286,9 +299,9 @@ export default function OrderScreen() {
                   title={t("customer.trackYourOrder")}
                   action={
                     active ? (
-                      <View className="flex-row items-center rounded-full bg-green-100 px-3 py-1">
+                      <View className="ml-1.5 shrink-0 flex-row items-center rounded-full bg-green-100 px-2 py-1 min-[360px]:px-3">
                         <View className="mr-1.5 h-2 w-2 rounded-full bg-green-600" />
-                        <Text className="text-[12.5px] font-bold text-green-700">
+                        <Text className="!whitespace-nowrap text-[clamp(11px,3.4vw,12.5px)] font-bold text-green-700">
                           {t("customer.liveUpdates")}
                         </Text>
                       </View>
@@ -328,7 +341,10 @@ export default function OrderScreen() {
                   {o.delivery.driver.vehicleType
                     ? ` \u2022 ${vehicleText(o.delivery.driver.vehicleType, t)}`
                     : ""}
-                  {o.delivery.driver.vehicleNumber ? ` ${o.delivery.driver.vehicleNumber}` : ""}
+                  {/* the number plate stays in one piece */}
+                  {o.delivery.driver.vehicleNumber
+                    ? ` ${o.delivery.driver.vehicleNumber.replaceAll(" ", "\u00A0")}`
+                    : ""}
                 </Text>
                 {rider ? (
                   <View className="mt-3 flex-row items-center rounded-xl bg-surface p-3">
@@ -354,7 +370,7 @@ export default function OrderScreen() {
                     <Pressable
                       accessibilityRole="button"
                       onPress={() => Linking.openURL(rider.mapUrl).catch(() => {})}
-                      className="flex-row items-center rounded-full border border-brand-600 bg-white px-3.5 py-2 active:opacity-70"
+                      className="ml-2 shrink-0 flex-row items-center rounded-full border border-brand-600 bg-white px-3.5 py-2 active:opacity-70"
                     >
                       <Ionicons name="map-outline" size={17} color="#B3191E" />
                       <Text className="ml-1.5 text-[13.5px] font-extrabold text-brand-600">
@@ -379,32 +395,16 @@ export default function OrderScreen() {
           </View>
           <View>
             {/* ---- restaurant ---- */}
-            <Section className="flex-row flex-wrap items-center gap-2">
-              <View
-                className="flex-row items-center"
-                style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180 }}
-              >
-                {o.restaurant?.logoUrl ? (
-                  <Image
-                    source={{ uri: o.restaurant.logoUrl }}
-                    style={{ width: 66, height: 66 }}
-                    className="rounded-2xl bg-ink-100"
-                    accessibilityIgnoresInvertColors
-                  />
-                ) : (
-                  <View
-                    className="items-center justify-center rounded-2xl bg-brand-600"
-                    style={{ width: 66, height: 66 }}
-                  >
-                    <Text className="text-[28px] font-black text-white">
-                      {(o.restaurant?.name ?? "D")[0]}
-                    </Text>
-                  </View>
-                )}
+            <Section className={`items-center gap-3 md:flex-row xl:flex-wrap ${canCall ? "" : "flex-row"}`}>
+              <View className={`min-w-0 flex-row items-center ${canCall ? "w-full md:w-auto md:flex-1 xl:w-full xl:flex-none" : "flex-1"}`}>
+                <RestaurantPhoto
+                  restaurant={o.restaurant}
+                  className="h-14 w-14 shrink-0 rounded-2xl md:h-[66px] md:w-[66px]"
+                />
                 <View className="ml-3 flex-1">
-                  <View className="flex-row flex-wrap items-center">
+                  <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
                     <Text
-                      className="mr-2 text-[17px] font-black leading-[21px] text-ink-900"
+                      className="text-[clamp(15px,4.7vw,17px)] font-black leading-[21px] text-ink-900"
                       numberOfLines={4}
                     >
                       {o.restaurant?.name}
@@ -419,7 +419,7 @@ export default function OrderScreen() {
                     ) : null}
                   </View>
                   {r?.cuisines?.length ? (
-                    <Text className="text-[13px] text-ink-700" numberOfLines={3}>
+                    <Text className="mt-1 text-[13px] text-ink-700" numberOfLines={3}>
                       {r.cuisines.slice(0, 3).join(" \u00B7 ")}
                     </Text>
                   ) : null}
@@ -440,22 +440,27 @@ export default function OrderScreen() {
                   ) : null}
                 </View>
               </View>
-              <View className="flex-row gap-2">
-                {o.restaurant?.phone ? (
+              <View
+                className={`shrink-0 flex-row gap-2.5 ${canCall ? "w-full md:w-auto xl:w-full" : ""}`}
+              >
+                {canCall ? (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t("customer.callTheRestaurant")}
                     onPress={() => Linking.openURL(`tel:${o.restaurant.phone}`)}
-                    className="h-12 w-12 items-center justify-center rounded-full border border-brand-600 active:opacity-70"
+                    className="h-12 min-w-0 flex-1 flex-row items-center justify-center gap-2 rounded-full bg-brand-600 px-4 active:opacity-90 md:px-6"
                   >
-                    <Ionicons name="call-outline" size={22} color="#B3191E" />
+                    <Ionicons name="call" size={19} color="#fff" />
+                    <Text className="text-[14.5px] font-extrabold text-white">
+                      {t("customer.callTheRestaurant")}
+                    </Text>
                   </Pressable>
                 ) : null}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t("profile.support")}
                   href="/support"
-                  className="h-12 w-12 items-center justify-center rounded-full border border-brand-600 active:opacity-70"
+                  className="h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brand-600 active:opacity-70"
                 >
                   <Ionicons name="chatbubble-ellipses-outline" size={22} color="#B3191E" />
                 </Pressable>
@@ -484,7 +489,7 @@ export default function OrderScreen() {
                 return (
                   <View key={i.id} className="flex-row items-center py-2">
                     <Thumb dish={dish} name={i.name} />
-                    <View className="ml-3 flex-1">
+                    <View className="ml-2.5 flex-1">
                       <View className="flex-row items-center">
                         <VegMark veg={dish?.isVeg} />
                         <Text className="flex-1 text-[15px] font-extrabold text-ink-900">
@@ -496,7 +501,7 @@ export default function OrderScreen() {
                         {extras.length ? `  \u2022  ${extras.join(", ")}` : ""}
                       </Text>
                     </View>
-                    <Text className="text-[16px] font-extrabold text-ink-900">
+                    <Text className="ml-2.5 shrink-0 !whitespace-nowrap text-[clamp(14.5px,4.6vw,16px)] font-extrabold text-ink-900">
                       {formatMoney(i.lineTotalPaise)}
                     </Text>
                   </View>
@@ -533,10 +538,10 @@ export default function OrderScreen() {
                     ])
                   }
                   disabled={cancel.isPending}
-                  className="flex-1 flex-row items-center justify-center border-r border-brand-100 py-4 active:opacity-70"
+                  className="flex-1 flex-row items-center justify-center border-r border-brand-100 px-2 py-4 active:opacity-70"
                 >
                   <Ionicons name="close-circle-outline" size={24} color="#B3191E" />
-                  <Text className="ml-2 shrink text-[14.5px] font-bold text-ink-900">
+                  <Text className="ml-1.5 shrink text-[clamp(13px,4vw,14.5px)] font-bold text-ink-900">
                     {t("customer.cancelOrder3")}
                   </Text>
                 </Pressable>
@@ -547,7 +552,7 @@ export default function OrderScreen() {
                 className="flex-1 flex-row items-center justify-center px-2 py-4 active:opacity-70"
               >
                 <Ionicons name="headset-outline" size={24} color="#B3191E" />
-                <Text className="ml-2 shrink text-[14.5px] font-bold text-ink-900">
+                <Text className="ml-1.5 shrink text-[clamp(13px,4vw,14.5px)] font-bold text-ink-900">
                   {t("customer.helpSupport")}
                 </Text>
               </Pressable>

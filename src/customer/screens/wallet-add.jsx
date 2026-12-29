@@ -92,7 +92,7 @@ export default function AddMoney() {
             {t("customer.selectAmount")}
           </Text>
         </View>
-        <View className="mb-3 flex-row flex-wrap px-4" style={{ columnGap: "2.4%" }}>
+        <div className="mb-4 grid grid-cols-4 gap-2 px-4 min-[360px]:gap-2.5 md:grid-cols-8">
           {o.presetsPaise.map((p) => {
             const on = !custom && amount === p;
             return (
@@ -104,12 +104,12 @@ export default function AddMoney() {
                   setCustom(false);
                   setAmount(p);
                 }}
-                className={`mb-2.5 w-[23.2%] items-center rounded-2xl border py-3.5 ${
+                className={`items-center justify-center rounded-2xl border py-3.5 ${
                   on ? "border-brand-600 bg-brand-50" : "border-ink-100 bg-white"
                 }`}
               >
                 <Text
-                  className={`text-[15px] font-extrabold ${on ? "text-brand-600" : "text-ink-900"}`}
+                  className={`!whitespace-nowrap text-[clamp(14px,4vw,15.5px)] font-extrabold ${on ? "text-brand-600" : "text-ink-900"}`}
                 >
                   {formatMoney(p)}
                 </Text>
@@ -129,14 +129,16 @@ export default function AddMoney() {
               setText("");
               setAmount(0);
             }}
-            className={`mb-2.5 w-[48.8%] flex-row items-center justify-center rounded-2xl border py-3.5 ${
+            className={`col-span-2 flex-row items-center justify-center rounded-2xl border py-3.5 ${
               custom ? "border-brand-600 bg-brand-50" : "border-ink-100 bg-white"
             }`}
           >
             <Ionicons name="pencil-outline" size={18} color="#1B1B1F" />
-            <Text className="ml-2 text-[15px] text-ink-900">{t("customer.customAmount")}</Text>
+            <Text className="ml-1.5 text-[clamp(13.5px,3.9vw,15px)] text-ink-900">
+              {t("customer.customAmount")}
+            </Text>
           </Pressable>
-        </View>
+        </div>
         {custom ? (
           <View className="mx-4 mb-3 flex-row items-center rounded-2xl border border-brand-600 bg-white px-4">
             <Text className="text-[22px] font-black text-ink-900">{"\u20B9"}</Text>
@@ -194,7 +196,7 @@ export default function AddMoney() {
             <Text className="lean text-[19px] font-extrabold text-[#2A0F0A] md:text-[23px]">
               {t("customer.totalToPay")}
             </Text>
-            <Text className="text-[24px] font-black text-brand-700">
+            <Text className="shrink-0 !whitespace-nowrap text-[clamp(21px,6.4vw,24px)] font-black text-brand-700">
               {valid ? formatMoney(amount) : "\u2014"}
             </Text>
           </View>
@@ -213,12 +215,12 @@ export default function AddMoney() {
           onPress={() => {
             pay.mutate();
           }}
-          className={`mx-4 flex-row items-center justify-center rounded-full bg-brand-600 py-4 active:opacity-90 ${
+          className={`mx-4 flex-row items-center justify-center rounded-full bg-brand-600 px-4 py-4 active:opacity-90 ${
             !valid || !o.enabled || pay.isPending ? "opacity-50" : ""
           }`}
         >
           <Ionicons name="shield-checkmark-outline" size={26} color="#fff" />
-          <Text className="ml-2.5 text-[19px] font-extrabold text-white">
+          <Text className="ml-2.5 text-[clamp(17px,5vw,19px)] font-extrabold text-white">
             {pay.isPending
               ? t("customer.pleaseWait")
               : valid

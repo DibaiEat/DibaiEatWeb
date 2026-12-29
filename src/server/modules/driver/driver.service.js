@@ -272,15 +272,14 @@ export function createDriverService({ admin, dispatcher, settings, settlements }
 
     /**
      * What the driver earned from delivered orders: today, the last 7 days and the last 30 days
-     * (days counted in the business time zone). Only the delivery fee of each order is counted;
-     * there is no bonus or incentive data.
+     * (days counted in the business time zone), and each of those 30 days by itself in `daily`, today
+     * last. Only the delivery fee of each order is counted; there is no bonus or incentive data.
      */
     async earnings(userId) {
       const { timezone } = await settings.get();
-      const dayAt = (offset) =>
-        new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(
-          new Date(Date.now() + offset * 86_400_000),
-        );
+      const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: timezone });
+      const now = Date.now();
+      const dayAt = (offset) => dayFormat.format(new Date(now + offset * 86_400_000));
       const starts = {
         today: zonedMidnight(dayAt(0), timezone),
         week: zonedMidnight(dayAt(-6), timezone),
@@ -314,12 +313,25 @@ export function createDriverService({ admin, dispatcher, settings, settlements }
           distanceM: rows.reduce((n, o) => n + (o.delivery_distance_m ?? 0), 0),
         };
       };
+      const daily = Array.from({ length: 30 }, (_, i) => ({
+        date: dayAt(i - 29),
+        deliveries: 0,
+        feePaise: 0,
+      }));
+      const byDate = new Map(daily.map((d) => [d.date, d]));
+      for (const o of data) {
+        const day = byDate.get(dayFormat.format(new Date(o.delivered_at)));
+        if (!day) continue;
+        day.deliveries += 1;
+        day.feePaise += o.delivery_fee_paise ?? 0;
+      }
       return {
         timezone,
         pay,
         today: total(starts.today),
         week: total(starts.week),
         month: total(starts.month),
+        daily,
         cash: {
           inHandPaise: due.get(userId) ?? 0,
           handedOver: (receipts.data ?? []).map((r) => ({

@@ -1,15 +1,63 @@
 "use client";
 
 import { useT } from "@/core/i18n";
-import { PageHeader, Panel } from "@/core/partner-ui";
+import { PageTitle } from "@/core/dash";
+import { dateLocale } from "@/core/format";
+import { Panel } from "@/core/partner-ui";
 import { Ionicons } from "@/native/icons";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { FlatList, Text, View } from "@/native";
+import { ScrollView } from "@/native";
 import { getHistory } from "@/driver/api/endpoints";
 import { Button, EmptyState, ErrorState, Loading, Screen } from "@/driver/components/ui";
-import { formatDateTime, formatMoney } from "@/driver/lib/format";
+import { formatMoney } from "@/driver/lib/format";
 
 const PAGE = 20;
+const clock = (iso) =>
+  new Date(iso).toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit" });
+const dayOf = (iso) => new Date(iso).toDateString();
+
+/** The list as it came (newest first), cut into days. */
+function byDay(orders) {
+  const days = [];
+  for (const o of orders) {
+    const day = dayOf(o.deliveredAt);
+    if (days.at(-1)?.day !== day) days.push({ day, at: o.deliveredAt, orders: [] });
+    days.at(-1).orders.push(o);
+  }
+  return days;
+}
+
+function Past({ order: o }) {
+  const t = useT();
+  return (
+    <Panel className="h-full !flex-row items-center !p-3.5 lg:!p-4">
+      <span className="mr-3.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-green-50">
+        <Ionicons name="bag-check-outline" size={24} color="#15803D" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="break-words text-[15px] font-extrabold leading-snug text-ink-900 lg:text-[16px]">
+          {o.restaurant?.name}
+        </p>
+        <p className="text-[13px] leading-snug text-ink-500">
+          #{o.orderNumber} · {clock(o.deliveredAt)}{" "}
+          <span className="whitespace-nowrap">
+            · {t("partner.kilometres", { km: (o.distanceM / 1000).toFixed(1) })}
+          </span>
+        </p>
+        <p
+          className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[12px] font-bold ${o.collectPaise > 0 ? "bg-[#FFF3DC] text-[#7A4B00]" : "bg-green-100 text-green-800"}`}
+        >
+          {o.collectPaise > 0
+            ? t("partner.cashAmount", { amount: formatMoney(o.collectPaise) })
+            : t("partner.paidOnline")}
+        </p>
+      </div>
+      <p className="ml-3 shrink-0 text-[18px] font-extrabold text-ink-900">
+        {formatMoney(o.deliveryFeePaise)}
+      </p>
+    </Panel>
+  );
+}
 
 export default function History() {
   const t = useT();
@@ -37,53 +85,50 @@ export default function History() {
   const orders = history.data.pages.flatMap((p) => p.orders);
   return (
     <Screen wide>
-      <PageHeader title={t("customer.myOrders")} back={false} />
-      <FlatList
-        data={orders}
-        keyExtractor={(o) => o.id}
+      <PageTitle title={t("customer.myOrders")} />
+      <ScrollView
         showsVerticalScrollIndicator={false}
-        listClassName="lg:grid lg:grid-cols-2 lg:gap-x-5 lg:gap-y-1 2xl:grid-cols-3"
         contentContainerStyle={{ paddingBottom: 24 }}
-        ListEmptyComponent={
-          <EmptyState
-            title={t("partner.noDeliveriesYet")}
-            message={t("partner.completedDeliveriesShowUpHere")}
-          />
-        }
-        ListFooterComponent={
-          history.hasNextPage ? (
+      >
+        {orders.length === 0 ? (
+          <Panel className="mb-6 flex-1 justify-center">
+            <EmptyState
+              art="bag"
+              title={t("partner.noDeliveriesYet")}
+              message={t("partner.completedDeliveriesShowUpHere")}
+            />
+          </Panel>
+        ) : (
+          byDay(orders).map((d) => (
+            <section key={d.day} className="mb-5">
+              <h2 className="lean mb-2.5 text-[18px] font-extrabold text-[#2A0F0A] lg:text-[21px]">
+                {d.day === new Date().toDateString()
+                  ? t("partner.today")
+                  : new Date(d.at).toLocaleDateString(dateLocale(), {
+                      weekday: "short",
+                      day: "numeric",
+                      month: "long",
+                    })}
+              </h2>
+              <div className="grid gap-2.5 lg:grid-cols-2 lg:gap-4 2xl:grid-cols-3">
+                {d.orders.map((o) => (
+                  <Past key={o.id} order={o} />
+                ))}
+              </div>
+            </section>
+          ))
+        )}
+        {history.hasNextPage ? (
+          <div className="mx-auto flex w-full max-w-[320px] flex-col">
             <Button
               title={t("partner.loadMore")}
               variant="secondary"
               loading={history.isFetchingNextPage}
               onPress={() => history.fetchNextPage()}
             />
-          ) : null
-        }
-        renderItem={({ item: o }) => (
-          <Panel className="mb-2.5 !p-3">
-            <View className="flex-row items-center">
-              <View className="mr-3 h-11 w-11 items-center justify-center rounded-xl bg-brand-50">
-                <Ionicons name="bag-check-outline" size={22} color="#D9430F" />
-              </View>
-              <View className="flex-1">
-                <Text className="text-[15px] font-extrabold text-ink-900">#{o.orderNumber}</Text>
-                <Text className="text-[12px] text-ink-500">
-                  <Text className="font-bold text-green-700">{t("status.delivered")}</Text>
-                  {` · ${formatDateTime(o.deliveredAt)} · `}
-                  {t("partner.kilometres", { km: (o.distanceM / 1000).toFixed(1) })}
-                </Text>
-                <Text className="text-[12px] text-ink-500" numberOfLines={3}>
-                  {[o.restaurant?.name, o.customer?.city].filter(Boolean).join(" · ")}
-                </Text>
-              </View>
-              <Text className="text-[16px] font-extrabold text-ink-900">
-                {formatMoney(o.deliveryFeePaise)}
-              </Text>
-            </View>
-          </Panel>
-        )}
-      />
+          </div>
+        ) : null}
+      </ScrollView>
     </Screen>
   );
 }

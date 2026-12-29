@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Image, KeyboardAvoidingView, Modal, Pressable, Switch, Text, View } from "@/native";
 import { getFavorites, getMenu, setFavorite } from "@/customer/api/endpoints";
 import { foodEmoji } from "@/customer/lib/emoji";
+import { flyToCart } from "@/customer/lib/fly-to-cart";
 import { Sparks } from "@/customer/components/landing/section-head";
 import { foodImage } from "@/customer/lib/food-images";
 import { formatMoney, ratingCountLabel } from "@/customer/lib/format";
@@ -171,7 +172,7 @@ export function VegMark({ veg }) {
   );
 }
 
-const ADD = "ml-1.5 text-[15px] font-extrabold text-white md:text-[18px]";
+const ADD = "ml-1.5 !whitespace-nowrap text-[15px] font-extrabold text-white md:text-[18px]";
 const DISH_TOPS = [
   "from-[#F0453C] to-[#B80F14]",
   "from-[#FF9A4A] to-[#F2511E]",
@@ -190,8 +191,9 @@ export function DishCard({ dish, currency, index = 0 }) {
   const openRestaurant = () =>
     router.push({ pathname: "/restaurant/[id]", params: { id: dish.restaurantId, item: dish.id } });
 
-  async function quickAdd() {
+  async function quickAdd(e) {
     if (state === "busy") return;
+    const button = e.currentTarget;
     setState("busy");
     try {
       const menu = await queryClient.fetchQuery({
@@ -223,6 +225,7 @@ export function DishCard({ dish, currency, index = 0 }) {
         setState("idle");
         return openRestaurant(); // the cart holds another restaurant: the page asks what to do
       }
+      flyToCart(button, { emoji: foodEmoji(dish.name) });
       setState("added");
       setTimeout(() => setState("idle"), 1400);
     } catch {
@@ -237,6 +240,7 @@ export function DishCard({ dish, currency, index = 0 }) {
       accessibilityRole="button"
       accessibilityLabel={`${dish.name}, ${formatMoney(dish.pricePaise, currency)}`}
       nested
+      dataSet={{ dish: "" }}
       onPress={openRestaurant}
       className="group mr-3.5 w-[176px] active:opacity-90 md:!mr-0 md:!w-auto"
     >
@@ -289,7 +293,7 @@ export function DishCard({ dish, currency, index = 0 }) {
           <View className="mt-1 flex-row items-center justify-center" style={{ minHeight: 20 }}>
             {dish.ratingCount > 0 ? <Ionicons name="star" size={16} color="#F5A623" /> : null}
             <Text
-              className="ml-1 text-[13px] font-semibold text-ink-500 md:text-[15px]"
+              className="ml-1 text-[13px] font-semibold text-ink-500 md:text-[12.5px] xl:text-[15px]"
               numberOfLines={1}
             >
               {dish.ratingCount > 0
@@ -326,8 +330,8 @@ export function DishCard({ dish, currency, index = 0 }) {
               <>
                 <Ionicons name="cart-outline" size={21} color="#fff" />
                 <Text className={ADD}>{t("customer.add")}</Text>
-                <View className="ml-4 h-5 w-px bg-white/40 md:ml-5" />
-                <Ionicons name="add" size={20} color="#fff" className="ml-3 md:ml-4" />
+                <View className="ml-4 h-5 w-px bg-white/40 md:ml-5 md:max-xl:hidden" />
+                <Ionicons name="add" size={20} color="#fff" className="ml-3 md:ml-4 md:max-xl:hidden" />
               </>
             )}
           </Pressable>

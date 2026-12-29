@@ -13,6 +13,8 @@ module.exports = {
   ],
   theme: {
     extend: {
+      // a tablet gets the layout of a phone: beside the menu there is no room for the tables
+      screens: { md: "1024px" },
       fontFamily: { sans: ["var(--font-jakarta)", "system-ui", "Segoe UI", "sans-serif"] },
       colors: {
         bg: "var(--bg)",

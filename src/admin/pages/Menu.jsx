@@ -4,9 +4,10 @@ import { NUTRIENTS, parseNutrient } from "#shared";
 import { useSiteConfig } from "@/core/site-config";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Icon } from "../components/icons.jsx";
 import { ImageUpload } from "../components/ImageUpload.jsx";
 import {
-  Badge,
+  Avatar,
   Button,
   Card,
   Field,
@@ -15,7 +16,10 @@ import {
   Notice,
   PageHeader,
   QueryState,
+  SearchBox,
   Select,
+  Switch,
+  SwitchRow,
   Table,
   Tabs,
   Textarea,
@@ -37,6 +41,40 @@ const rupees = (v) => Math.round(Number(v) * 100);
 /** The crossed-out price only counts when it is higher than what the customer pays. */
 const hasDiscount = (i) => Number.isInteger(i?.mrpPaise) && i.mrpPaise > i.pricePaise;
 
+/** Few left: at or below the number the restaurant chose. */
+const isLow = (i) =>
+  i.stockQty !== null && i.lowStockThreshold !== null && i.stockQty <= i.lowStockThreshold;
+
+/** What a customer pays; with sizes, for the cheapest one. */
+const Price = ({ item: i }) => (
+  <span className="whitespace-nowrap text-[15px] font-extrabold text-ink">
+    {i.variants.length ? (
+      <>
+        <span className="text-[13px] font-normal text-muted">from </span>
+        {money(Math.min(...i.variants.map((v) => v.pricePaise)))}
+      </>
+    ) : (
+      <>
+        {money(i.pricePaise)}{" "}
+        {hasDiscount(i) ? (
+          <s className="text-xs font-normal text-faint">{money(i.mrpPaise)}</s>
+        ) : null}
+      </>
+    )}
+  </span>
+);
+
+/** The green (vegetarian) or red mark that every menu in India carries. */
+const VegMark = ({ veg }) => (
+  <span
+    role="img"
+    aria-label={veg ? "Vegetarian" : "Non-vegetarian"}
+    className={`mt-[3px] flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border-2 bg-white ${veg ? "border-green-700" : "border-red-700"}`}
+  >
+    <span className={`h-1.5 w-1.5 rounded-full ${veg ? "bg-green-700" : "bg-red-700"}`} />
+  </span>
+);
+
 /** One size or extra: name and price can be corrected, and it can be switched off for a while. */
 function ChildRow({ row, base, isVariant, onChanged, onRemove }) {
   const [f, setF] = useState(null); // null = not being edited
@@ -53,7 +91,7 @@ function ChildRow({ row, base, isVariant, onChanged, onRemove }) {
       ...(isVariant ? {} : { maxQty: Number(f.maxQty) || 1 }),
     });
   return (
-    <div className="mb-1 rounded-lg border border-line px-3 py-1.5 text-sm">
+    <div className="border-b border-line py-2 text-sm last:border-0">
       {f ? (
         <div className="flex flex-wrap items-center gap-2">
           <Input
@@ -92,23 +130,23 @@ function ChildRow({ row, base, isVariant, onChanged, onRemove }) {
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-ink">
-            {row.name} · {money(row.pricePaise)}
-            {!isVariant && row.maxQty > 1 ? ` · up to ${row.maxQty}` : ""}
+          <span className="min-w-0 flex-1 break-words font-bold text-ink">
+            {row.name}
+            <span className="block text-[13px] font-normal text-muted">
+              {money(row.pricePaise)}
+              {!isVariant && row.maxQty > 1 ? ` · up to ${row.maxQty}` : ""}
+            </span>
           </span>
           <span className="flex items-center gap-1">
-            <label className="mr-2 flex items-center gap-2 text-muted">
-              <input
-                type="checkbox"
-                aria-label={`${row.name} available`}
-                checked={row.isAvailable}
-                disabled={change.busy}
-                onChange={() => change.run({ isAvailable: !row.isAvailable })}
-              />
-              {row.isAvailable ? "On" : "Off"}
-            </label>
+            <Switch
+              label={`${row.name} available`}
+              checked={row.isAvailable}
+              disabled={change.busy}
+              onChange={(isAvailable) => change.run({ isAvailable })}
+            />
             <Button
               variant="ghost"
+              className="!px-2.5"
               aria-label={`Edit ${row.name}`}
               onClick={() =>
                 setF({
@@ -118,10 +156,15 @@ function ChildRow({ row, base, isVariant, onChanged, onRemove }) {
                 })
               }
             >
-              Edit
+              <Icon name="edit" className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" onClick={onRemove}>
-              Remove
+            <Button
+              variant="ghost"
+              className="!px-2.5"
+              aria-label={`Remove ${row.name}`}
+              onClick={onRemove}
+            >
+              <Icon name="x" className="h-4 w-4" />
             </Button>
           </span>
         </div>
@@ -151,8 +194,8 @@ function Children({ item, restaurantId, kind, onChanged }) {
   const remove = useAction(async (id) => api.delete(`${base}/${id}`), { onDone: onChanged });
   const list = isVariant ? item.variants : item.addons;
   return (
-    <div className="mb-4">
-      <h3 className="mb-1 text-sm font-semibold text-ink">
+    <section className="rounded-[20px] border border-line p-4">
+      <h3 className="lean text-[17px] font-extrabold text-title">
         {isVariant ? "Sizes / options" : "Extras (add-ons)"}
       </h3>
       <p className="mb-2 text-xs text-muted">
@@ -170,14 +213,17 @@ function Children({ item, restaurantId, kind, onChanged }) {
           onRemove={() => window.confirm(`Remove ${x.name}?`) && remove.run(x.id)}
         />
       ))}
-      <div className="mt-2 flex gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         <Input
-          placeholder="Name"
+          aria-label="Name"
+          className="min-w-[9rem] flex-[2]"
+          placeholder={isVariant ? "Large" : "Extra cheese"}
           value={f.name}
           onChange={(e) => setF({ ...f, name: e.target.value })}
         />
         <Input
-          className="w-28"
+          aria-label="Price (₹)"
+          className="min-w-[5rem] flex-1"
           placeholder="₹ price"
           inputMode="decimal"
           value={f.price}
@@ -185,7 +231,8 @@ function Children({ item, restaurantId, kind, onChanged }) {
         />
         {!isVariant ? (
           <Input
-            className="w-20"
+            aria-label="Most per dish"
+            className="!w-16"
             placeholder="max"
             inputMode="numeric"
             value={f.maxQty}
@@ -201,7 +248,7 @@ function Children({ item, restaurantId, kind, onChanged }) {
           Add
         </Button>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -279,135 +326,147 @@ function ItemEditor({ item, restaurantId, categories, onClose, onChanged }) {
 
   return (
     <Modal title={editing ? `Edit · ${item.name}` : "New dish"} onClose={onClose} wide>
-      <div className="grid gap-x-4 md:grid-cols-2">
-        <Field label="Name">
-          {(id) => <Input id={id} value={f.name} onChange={set("name")} maxLength={120} />}
-        </Field>
-        <Field label="Price (₹)">
-          {(id) => <Input id={id} inputMode="decimal" value={f.price} onChange={set("price")} />}
-        </Field>
-        <Field
-          label="Discount price (₹)"
-          hint="leave empty for no discount; with one, customers see the price above crossed out"
-          error={badDiscount ? "Must be lower than the price." : null}
-        >
-          {(id) => (
-            <Input id={id} inputMode="decimal" value={f.discount} onChange={set("discount")} />
-          )}
-        </Field>
-        <Field label="Category">
-          {(id) => (
-            <Select id={id} value={f.categoryId} onChange={set("categoryId")}>
-              <option value="">(none)</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <div className="flex items-center gap-6 text-sm text-ink max-md:mb-4 md:pt-6">
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={f.isVeg}
-              onChange={(e) => setF({ ...f, isVeg: e.target.checked })}
-            />{" "}
-            Vegetarian
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={f.isAvailable}
-              onChange={(e) => setF({ ...f, isAvailable: e.target.checked })}
-            />{" "}
-            Available
-          </label>
+      <div className="grid gap-x-6 md:grid-cols-[250px_minmax(0,1fr)]">
+        <div className="mb-4">
+          <ImageUpload
+            purpose="menu_item"
+            label="Photo"
+            restaurantId={restaurantId}
+            current={item?.imageUrl}
+            onUploaded={(fileId) => setF((s) => ({ ...s, fileId }))}
+          />
+          <SwitchRow
+            className="mb-2"
+            title="Available"
+            hint="Off: customers cannot order it"
+            checked={f.isAvailable}
+            onChange={(isAvailable) => setF({ ...f, isAvailable })}
+          />
+          <SwitchRow
+            title="Vegetarian"
+            checked={f.isVeg}
+            onChange={(isVeg) => setF({ ...f, isVeg })}
+          />
         </div>
-        <Field label="Stock" hint="empty = unlimited">
-          {(id) => <Input id={id} inputMode="numeric" value={f.stock} onChange={set("stock")} />}
-        </Field>
-        <Field label="Low-stock alert at" hint="you are warned at or below this">
-          {(id) => (
-            <Input id={id} inputMode="numeric" value={f.threshold} onChange={set("threshold")} />
-          )}
-        </Field>
-      </div>
-      <Field label="Description">
-        {(id) => (
-          <Textarea id={id} value={f.description} maxLength={1000} onChange={set("description")} />
-        )}
-      </Field>
-      {canStateNutrition ? (
-        <fieldset className="mb-4">
-          <legend className="mb-2 text-sm font-semibold text-ink">
-            Nutrition per serving{" "}
-            <span className="font-normal text-muted">
-              (only figures the restaurant gave you; empty = not shown)
-            </span>
-          </legend>
-          <div className="grid grid-cols-2 gap-x-4 md:grid-cols-4">
-            {NUTRIENTS.map(({ key, unit }) => (
-              <Field
-                key={key}
-                label={`${NUTRIENT_LABELS[key]} (${unit})`}
-                error={stated[key] === undefined ? "Not a valid number." : null}
-              >
-                {(id) => (
-                  <Input
-                    id={id}
-                    inputMode="decimal"
-                    maxLength={5}
-                    value={nutrition[key]}
-                    onChange={(e) => setNutrition((n) => ({ ...n, [key]: e.target.value }))}
-                  />
-                )}
-              </Field>
-            ))}
+        <div>
+          <div className="grid gap-x-4 sm:grid-cols-2">
+            <Field label="Name">
+              {(id) => <Input id={id} value={f.name} onChange={set("name")} maxLength={120} />}
+            </Field>
+            <Field label="Price (₹)">
+              {(id) => (
+                <Input id={id} inputMode="decimal" value={f.price} onChange={set("price")} />
+              )}
+            </Field>
+            <Field
+              label="Discount price (₹)"
+              hint="leave empty for no discount; with one, customers see the price above crossed out"
+              error={badDiscount ? "Must be lower than the price." : null}
+            >
+              {(id) => (
+                <Input id={id} inputMode="decimal" value={f.discount} onChange={set("discount")} />
+              )}
+            </Field>
+            <Field label="Category">
+              {(id) => (
+                <Select id={id} value={f.categoryId} onChange={set("categoryId")}>
+                  <option value="">(none)</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label="Stock" hint="empty = unlimited">
+              {(id) => (
+                <Input id={id} inputMode="numeric" value={f.stock} onChange={set("stock")} />
+              )}
+            </Field>
+            <Field label="Low-stock alert at" hint="you are warned at or below this">
+              {(id) => (
+                <Input
+                  id={id}
+                  inputMode="numeric"
+                  value={f.threshold}
+                  onChange={set("threshold")}
+                />
+              )}
+            </Field>
           </div>
-        </fieldset>
-      ) : null}
-      <ImageUpload
-        purpose="menu_item"
-        restaurantId={restaurantId}
-        current={item?.imageUrl}
-        onUploaded={(fileId) => setF((s) => ({ ...s, fileId }))}
-      />
+          <Field label="Description">
+            {(id) => (
+              <Textarea
+                id={id}
+                value={f.description}
+                maxLength={1000}
+                onChange={set("description")}
+              />
+            )}
+          </Field>
+          {canStateNutrition ? (
+            <fieldset className="mb-4">
+              <legend className="mb-2 text-sm font-bold text-ink">
+                Nutrition per serving{" "}
+                <span className="font-normal text-muted">
+                  (only figures the restaurant gave you; empty = not shown)
+                </span>
+              </legend>
+              <div className="grid grid-cols-2 gap-x-4 lg:grid-cols-4">
+                {NUTRIENTS.map(({ key, unit }) => (
+                  <Field
+                    key={key}
+                    label={`${NUTRIENT_LABELS[key]} (${unit})`}
+                    error={stated[key] === undefined ? "Not a valid number." : null}
+                  >
+                    {(id) => (
+                      <Input
+                        id={id}
+                        inputMode="decimal"
+                        maxLength={5}
+                        value={nutrition[key]}
+                        onChange={(e) => setNutrition((n) => ({ ...n, [key]: e.target.value }))}
+                      />
+                    )}
+                  </Field>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
+        </div>
+      </div>
 
       {editing ? (
-        <>
+        <div className="mb-4 grid items-start gap-4 lg:grid-cols-2">
           <Children item={item} restaurantId={restaurantId} kind="variants" onChanged={onChanged} />
           <Children item={item} restaurantId={restaurantId} kind="addons" onChanged={onChanged} />
-        </>
+        </div>
       ) : (
-        <p className="mb-3 text-xs text-muted">Save the dish first, then add sizes and extras.</p>
+        <p className="mb-3 text-sm text-muted">Save the dish first, then add sizes and extras.</p>
       )}
 
-      <div className="flex justify-between gap-2">
+      <div className="form-actions">
         {editing ? (
           <Button
             variant="danger"
+            className="mr-auto"
             loading={deactivate.busy}
             onClick={() => window.confirm("Remove this dish from the menu?") && deactivate.run()}
           >
-            Remove dish
+            Remove
           </Button>
-        ) : (
-          <span />
-        )}
-        <div className="flex gap-2">
-          <Button variant="secondary" onClick={onClose}>
-            Close
-          </Button>
-          <Button
-            disabled={!f.name.trim() || !(Number(f.price) > 0) || badDiscount || badNutrition}
-            loading={save.busy}
-            onClick={() => save.run()}
-          >
-            {editing ? "Save changes" : "Create dish"}
-          </Button>
-        </div>
+        ) : null}
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+        <Button
+          disabled={!f.name.trim() || !(Number(f.price) > 0) || badDiscount || badNutrition}
+          loading={save.busy}
+          onClick={() => save.run()}
+        >
+          {editing ? "Save" : "Create dish"}
+        </Button>
       </div>
     </Modal>
   );
@@ -416,7 +475,7 @@ function ItemEditor({ item, restaurantId, categories, onClose, onChanged }) {
 const TRUE = ["yes", "y", "true", "1", "veg"];
 const BASE_HEADERS = ["name", "description", "category", "price", "veg", "available", "stock"];
 
-function ImportExport({ restaurantId, onImported }) {
+function ImportExport({ restaurantId, onImported, onClose }) {
   const [result, setResult] = useState(null);
   const [parseError, setParseError] = useState(null);
   const { nutrition: canStateNutrition } = useSiteConfig();
@@ -488,14 +547,14 @@ function ImportExport({ restaurantId, onImported }) {
   }
 
   return (
-    <Card title="Import and export">
+    <Modal title="Import and export" onClose={onClose}>
       <Notice>{parseError}</Notice>
       <p className="mb-3 text-sm text-muted">
         Use a CSV file (Excel opens and saves CSV). Columns:{" "}
         <span className="font-mono text-xs">{HEADERS.join(", ")}</span>. Prices are in rupees.
         Dishes whose name already exists are skipped. Text cannot start with = + - or @.
       </p>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="mb-3 flex flex-wrap gap-2">
         <Button variant="secondary" loading={exporter.busy} onClick={() => exporter.run()}>
           Export menu (CSV)
         </Button>
@@ -513,14 +572,19 @@ function ImportExport({ restaurantId, onImported }) {
         >
           Download template
         </Button>
+      </div>
+      <label className="flex cursor-pointer flex-col items-center rounded-[20px] border-2 border-dashed border-line bg-bg p-6 text-center text-sm text-muted focus-within:border-brand-600 hover:border-brand-600">
+        <Icon name="list" className="mb-1 h-8 w-8 text-brand-600" />
+        <b className="text-ink">{importer.busy ? "Importing…" : "Choose a CSV file to import"}</b>
+        Up to 300 dishes at a time
         <input
           type="file"
           accept=".csv,text/csv"
           disabled={importer.busy}
           onChange={onFile}
-          className="text-sm text-muted file:mr-3 file:rounded-lg file:border file:border-solid file:border-line file:bg-card file:px-3 file:py-2 file:text-sm file:font-semibold file:text-ink"
+          className="sr-only"
         />
-      </div>
+      </label>
       {result ? (
         <div className="mt-4">
           <Notice tone="green">
@@ -538,7 +602,7 @@ function ImportExport({ restaurantId, onImported }) {
           ) : null}
         </div>
       ) : null}
-    </Card>
+    </Modal>
   );
 }
 
@@ -546,7 +610,10 @@ export default function Menu() {
   const qc = useQueryClient();
   const scope = useScope();
   const restaurantId = scope.current?.id;
-  const [tab, setTab] = useState("items");
+  const [importing, setImporting] = useState(false);
+  const [show, setShow] = useState("all");
+  const [category, setCategory] = useState("");
+  const [q, setQ] = useState("");
   const [editing, setEditing] = useState(null); // null | "new" | item
 
   const menu = useQuery({
@@ -572,69 +639,85 @@ export default function Menu() {
 
   if (!restaurantId) return <NeedRestaurant loading={scope.isLoading} />;
 
+  const needle = q.trim().toLowerCase();
+  const shown = items.filter(
+    (i) =>
+      (show === "all" || (show === "low" ? isLow(i) : !i.isAvailable)) &&
+      (!category || i.categoryId === category) &&
+      i.name.toLowerCase().includes(needle),
+  );
+  const used = categories.filter((c) => items.some((i) => i.categoryId === c.id));
+
   const columns = [
     {
       key: "name",
       header: "Dish",
       render: (i) => (
-        <div className="flex items-center gap-2">
-          <span
-            className={`h-2.5 w-2.5 rounded-sm border ${i.isVeg ? "border-green-600 bg-green-600" : "border-red-600 bg-red-600"}`}
-          />
-          <span className="font-semibold">{i.name}</span>
+        <div className={`flex items-center gap-3 ${i.isAvailable ? "" : "opacity-60"}`}>
+          <Avatar square name={i.name} src={i.imageUrl} className="h-14 w-14" />
+          <div className="min-w-0">
+            <p className="flex gap-2 font-bold leading-snug">
+              <VegMark veg={i.isVeg} />
+              <span className="min-w-0 break-words">{i.name}</span>
+            </p>
+            <p className="text-[13px] text-muted md:hidden">
+              <Price item={i} />
+              {names.has(i.categoryId) ? ` · ${names.get(i.categoryId)}` : ""}
+            </p>
+            {i.variants.length || i.addons.length ? (
+              <p className="text-[13px] text-muted max-md:hidden">
+                {[
+                  i.variants.length ? `${i.variants.length} sizes` : null,
+                  i.addons.length ? `${i.addons.length} extras` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            ) : null}
+          </div>
         </div>
       ),
     },
     {
       key: "cat",
       header: "Category",
-      render: (i) => <span className="text-muted">{names.get(i.categoryId) ?? "-"}</span>,
+      phone: "hide",
+      render: (i) => <span className="text-muted">{names.get(i.categoryId) ?? "—"}</span>,
     },
     {
       key: "price",
       header: "Price",
-      render: (i) =>
-        i.variants.length ? (
-          `from ${money(Math.min(...i.variants.map((v) => v.pricePaise)))}`
-        ) : (
-          <>
-            {money(i.pricePaise)}{" "}
-            {hasDiscount(i) ? <s className="text-xs text-faint">{money(i.mrpPaise)}</s> : null}
-          </>
-        ),
+      phone: "hide",
+      render: (i) => <Price item={i} />,
     },
     {
       key: "stock",
       header: "Stock",
+      phone: "tag",
       render: (i) =>
         i.stockQty === null ? (
-          <span className="text-faint">unlimited</span>
+          <span className="text-faint max-md:hidden">Unlimited</span>
         ) : (
           <span
             className={
-              i.lowStockThreshold !== null && i.stockQty <= i.lowStockThreshold
-                ? "font-semibold text-red-600"
-                : ""
+              isLow(i) || i.stockQty === 0 ? "font-bold text-red-600 dark:text-red-400" : ""
             }
           >
-            {i.stockQty}
+            {i.stockQty === 0 ? "Sold out" : `${i.stockQty} left`}
           </span>
         ),
     },
     {
       key: "avail",
       header: "Available",
+      phone: "side",
       render: (i) => (
-        <label className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-          <input
-            type="checkbox"
-            checked={i.isAvailable}
-            disabled={toggle.busy}
-            onChange={() => toggle.run(i)}
-            aria-label={`${i.name} available`}
-          />
-          {i.isAvailable ? <Badge tone="green">On</Badge> : <Badge>Off</Badge>}
-        </label>
+        <Switch
+          label={`${i.name} available`}
+          checked={i.isAvailable}
+          disabled={toggle.busy}
+          onChange={() => toggle.run(i)}
+        />
       ),
     },
   ];
@@ -643,35 +726,71 @@ export default function Menu() {
     <>
       <PageHeader
         title="Menu and stock"
-        subtitle={scope.current.name}
+        subtitle={`${scope.current.name} · ${number(items.length)} dishes`}
         actions={
           <>
-            <Tabs
-              value={tab}
-              onChange={setTab}
-              options={[
-                { value: "items", label: "Dishes" },
-                { value: "import", label: "Import / export" },
-              ]}
-            />
-            <Button onClick={() => setEditing("new")}>New dish</Button>
+            <Button variant="secondary" onClick={() => setImporting(true)}>
+              Import / export
+            </Button>
+            <Button onClick={() => setEditing("new")}>
+              <Icon name="plus" className="h-4 w-4" /> New dish
+            </Button>
           </>
         }
       />
-      {tab === "items" ? (
-        <Card>
-          <QueryState query={menu}>
-            <Table
-              columns={columns}
-              rows={items}
-              onRowClick={setEditing}
-              empty="No dishes yet. Add one or import a CSV."
-            />
-          </QueryState>
-        </Card>
-      ) : (
-        <ImportExport restaurantId={restaurantId} onImported={refresh} />
-      )}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Tabs
+          value={show}
+          onChange={setShow}
+          options={[
+            { value: "all", label: "All" },
+            { value: "low", label: "Low stock", count: items.filter(isLow).length },
+            { value: "off", label: "Switched off" },
+          ]}
+        />
+        <div className="flex w-full gap-3 md:w-auto">
+          <SearchBox
+            aria-label="Search dishes"
+            placeholder="Search a dish…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="min-w-0 flex-1 md:!w-64"
+          />
+          <Select
+            aria-label="Category"
+            className="!w-36 shrink-0 !rounded-full md:!w-48"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option value="">All categories</option>
+            {used.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
+      <Card>
+        <QueryState query={menu}>
+          <Table
+            columns={columns}
+            rows={shown}
+            onRowClick={setEditing}
+            emptyIcon="menu"
+            empty={
+              items.length ? "No dish matches." : "No dishes yet. Add one, or import a CSV file."
+            }
+          />
+        </QueryState>
+      </Card>
+      {importing ? (
+        <ImportExport
+          restaurantId={restaurantId}
+          onImported={refresh}
+          onClose={() => setImporting(false)}
+        />
+      ) : null}
       {editing ? (
         <ItemEditor
           key={editing === "new" ? "new" : editing.id}

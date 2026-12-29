@@ -3,10 +3,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ImageUpload } from "../components/ImageUpload.jsx";
+import { Icon } from "../components/icons.jsx";
 import {
-  Badge,
+  Avatar,
   Button,
   Card,
+  Empty,
   Field,
   Input,
   Modal,
@@ -14,7 +16,7 @@ import {
   QueryState,
   RunBadge,
   Select,
-  Table,
+  Switch,
   Tabs,
 } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
@@ -74,28 +76,42 @@ function CategoryForm({ category: c, roots, onClose, onDone }) {
           />
         )}
       </Field>
-      <Field label="URL name (slug)">
-        {(id) => (
-          <Input id={id} value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value })} />
-        )}
-      </Field>
-      <Field label="Parent" hint="leave empty for a main category; pick one to make a sub-category">
-        {(id) => (
-          <Select
-            id={id}
-            value={f.parentId}
-            onChange={(e) => setF({ ...f, parentId: e.target.value })}
+      {c ? null : (
+        <>
+          <Field
+            label="URL name (slug)"
+            hint="small letters, digits and dashes; cannot be changed later"
           >
-            <option value="">(main category)</option>
-            {roots.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
-      <Field label="Order">
+            {(id) => (
+              <Input
+                id={id}
+                value={f.slug}
+                onChange={(e) => setF({ ...f, slug: e.target.value })}
+              />
+            )}
+          </Field>
+          <Field
+            label="Parent"
+            hint="leave empty for a main category; pick one to make a sub-category"
+          >
+            {(id) => (
+              <Select
+                id={id}
+                value={f.parentId}
+                onChange={(e) => setF({ ...f, parentId: e.target.value })}
+              >
+                <option value="">(main category)</option>
+                {roots.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        </>
+      )}
+      <Field label="Order" hint="lower numbers come first">
         {(id) => (
           <Input
             id={id}
@@ -111,7 +127,7 @@ function CategoryForm({ category: c, roots, onClose, onDone }) {
         current={c?.imageUrl}
         onUploaded={(fileId) => setF((x) => ({ ...x, fileId }))}
       />
-      <div className="flex justify-end gap-2">
+      <div className="form-actions">
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
@@ -122,6 +138,13 @@ function CategoryForm({ category: c, roots, onClose, onDone }) {
     </Modal>
   );
 }
+
+const Bar = ({ text, children }) => (
+  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <p className="min-w-0 text-sm text-muted">{text}</p>
+    {children}
+  </div>
+);
 
 function Categories() {
   const qc = useQueryClient();
@@ -134,64 +157,71 @@ function Categories() {
     { onDone: refresh },
   );
   const roots = list.data?.categories ?? [];
-  const rows = roots.flatMap((r) => [
-    { ...r, level: 0 },
-    ...(r.children ?? []).map((c) => ({ ...c, level: 1 })),
-  ]);
-  const columns = [
-    {
-      key: "name",
-      header: "Category",
-      render: (c) => (
-        <span
-          className={`flex items-center gap-3 ${c.level ? "pl-6 text-muted" : "font-semibold"}`}
+  const row = (c, sub) => (
+    <div className={`flex items-center gap-3 ${c.isActive ? "" : "opacity-60"}`}>
+      <Avatar
+        square
+        name={c.name}
+        src={c.imageUrl}
+        className={sub ? "h-10 w-10" : "h-12 w-12 text-lg min-[360px]:h-16 min-[360px]:w-16"}
+      />
+      <div className="min-w-0 flex-1">
+        <p
+          className={`break-words leading-snug text-ink ${sub ? "text-sm font-bold" : "text-[17px] font-extrabold"}`}
         >
-          {c.level ? "↳ " : ""}
-          {c.imageUrl ? (
-            <img src={c.imageUrl} alt="" className="h-9 w-9 rounded-md object-contain" />
-          ) : null}
           {c.name}
-        </span>
-      ),
-    },
-    {
-      key: "slug",
-      header: "Slug",
-      render: (c) => <span className="font-mono text-xs text-muted">{c.slug}</span>,
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (c) => (c.isActive ? <Badge tone="green">Active</Badge> : <Badge>Hidden</Badge>),
-    },
-    {
-      key: "a",
-      header: "",
-      className: "text-right",
-      render: (c) => (
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setEditing(c)}>
-            Edit
-          </Button>
-          <Button variant="secondary" loading={toggle.busy} onClick={() => toggle.run(c)}>
-            {c.isActive ? "Hide" : "Show"}
-          </Button>
-        </div>
-      ),
-    },
-  ];
+        </p>
+        <p className="break-words text-xs text-faint">{c.isActive ? c.slug : "Hidden"}</p>
+      </div>
+      <button
+        type="button"
+        aria-label={`Edit ${c.name}`}
+        onClick={() => setEditing(c)}
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-brand-600 hover:bg-bg"
+      >
+        <Icon name="edit" className="h-[18px] w-[18px]" />
+      </button>
+      <Switch
+        label={`${c.name} shown to customers`}
+        checked={c.isActive}
+        disabled={toggle.busy}
+        onChange={() => toggle.run(c)}
+      />
+    </div>
+  );
   return (
-    <Card
-      title="Categories"
-      actions={<Button onClick={() => setCreating(true)}>New category</Button>}
-    >
+    <>
+      <Bar text="What customers tap on the home page. The switch shows or hides one.">
+        <Button onClick={() => setCreating(true)}>
+          <Icon name="plus" className="h-4 w-4" /> New category
+        </Button>
+      </Bar>
       <QueryState query={list}>
-        <Table
-          columns={columns}
-          rows={rows}
-          empty="No categories yet. Add a few (Pizza, Burgers, Desserts) so customers can browse."
-          emptyIcon="layers"
-        />
+        {roots.length === 0 ? (
+          <Card>
+            <Empty icon="layers">
+              No categories yet. Add a few (Pizza, Burgers, Desserts) so customers can browse.
+            </Empty>
+          </Card>
+        ) : (
+          <ul className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 md:gap-5 xl:grid-cols-3">
+            {roots.map((r) => (
+              <li
+                key={r.id}
+                className="rounded-[24px] border border-line bg-card p-4 shadow-soft dark:shadow-none"
+              >
+                {row(r)}
+                {r.children?.length ? (
+                  <ul className="mt-3 space-y-2.5 border-t border-line pt-3">
+                    {r.children.map((c) => (
+                      <li key={c.id}>{row(c, true)}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
       </QueryState>
       {creating ? (
         <CategoryForm roots={roots} onClose={() => setCreating(false)} onDone={refresh} />
@@ -204,7 +234,7 @@ function Categories() {
           onDone={refresh}
         />
       ) : null}
-    </Card>
+    </>
   );
 }
 
@@ -277,6 +307,7 @@ function BannerForm({ banner: b, restaurants, onClose, onDone }) {
       </Field>
       <ImageUpload
         purpose="banner"
+        wide
         current={b?.imageUrl}
         label={
           f.headline.trim()
@@ -406,7 +437,7 @@ function BannerForm({ banner: b, restaurants, onClose, onDone }) {
           )}
         </Field>
       </div>
-      <div className="flex justify-end gap-2">
+      <div className="form-actions">
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
@@ -436,71 +467,88 @@ function Banners() {
   const remove = useAction(async (b) => api.delete(`/v1/admin/banners/${b.id}`), {
     onDone: refresh,
   });
-  const columns = [
-    {
-      key: "img",
-      header: "",
-      render: (b) => (
-        <img
-          src={b.imageUrl}
-          alt=""
-          className="h-12 w-24 rounded-md border border-line object-cover"
-        />
-      ),
-    },
-    {
-      key: "title",
-      header: "Title",
-      render: (b) => <span className="font-semibold">{b.title}</span>,
-    },
-    {
-      key: "when",
-      header: "Runs",
-      render: (b) => (
-        <span className="text-xs text-muted">
-          {b.startsAt ? dateTime(b.startsAt) : "now"} to {b.endsAt ? dateTime(b.endsAt) : "no end"}
-        </span>
-      ),
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (b) => <RunBadge state={runState(b)} />,
-    },
-    {
-      key: "a",
-      header: "",
-      className: "text-right",
-      render: (b) => (
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setEditing(b)}>
-            Edit
-          </Button>
-          <Button variant="secondary" onClick={() => toggle.run(b)}>
-            {b.isActive ? "Turn off" : "Turn on"}
-          </Button>
-          <Button
-            variant="danger"
-            onClick={() => window.confirm("Delete this banner?") && remove.run(b)}
-          >
-            Delete
-          </Button>
-        </div>
-      ),
-    },
-  ];
+  const banners = list.data?.banners ?? [];
   return (
-    <Card
-      title="Home-screen banners"
-      actions={<Button onClick={() => setCreating(true)}>New banner</Button>}
-    >
+    <>
+      <Bar text="The big pictures at the top of the customers' home page.">
+        <Button onClick={() => setCreating(true)}>
+          <Icon name="plus" className="h-4 w-4" /> New banner
+        </Button>
+      </Bar>
       <QueryState query={list}>
-        <Table
-          columns={columns}
-          rows={list.data?.banners ?? []}
-          empty="No banners yet. Banners show at the top of the customer app home screen."
-          emptyIcon="megaphone"
-        />
+        {banners.length === 0 ? (
+          <Card>
+            <Empty icon="megaphone">
+              No banners yet. Banners show at the top of the customers&apos; home page.
+            </Empty>
+          </Card>
+        ) : (
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-5 xl:grid-cols-3">
+            {banners.map((b) => (
+              <li
+                key={b.id}
+                className="flex flex-col overflow-hidden rounded-[24px] border border-line bg-card shadow-soft dark:shadow-none"
+              >
+                <div
+                  className={`relative aspect-[2/1] ${b.headline ? "bg-[linear-gradient(110deg,#B80F14,#F04423)]" : "bg-bg"} ${b.isActive ? "" : "grayscale"}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- already the right size */}
+                  <img
+                    src={b.imageUrl}
+                    alt=""
+                    loading="lazy"
+                    className={
+                      b.headline
+                        ? "absolute bottom-0 right-0 h-full w-1/2 object-contain p-2"
+                        : "h-full w-full object-cover"
+                    }
+                  />
+                  {b.headline ? (
+                    <span className="absolute inset-y-0 left-0 flex w-1/2 flex-col justify-center pl-4 text-white">
+                      <span className="text-xs">{b.badge}</span>
+                      <span className="lean break-words text-xl font-extrabold leading-tight">
+                        {b.headline}
+                      </span>
+                      <span className="text-xs">{b.subtitle}</span>
+                    </span>
+                  ) : null}
+                </div>
+                <div className="flex flex-1 flex-col p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 break-words text-[17px] font-extrabold leading-snug text-ink">
+                      {b.title}
+                    </p>
+                    <Switch
+                      label={`${b.title} on`}
+                      checked={b.isActive}
+                      disabled={toggle.busy}
+                      onChange={() => toggle.run(b)}
+                    />
+                  </div>
+                  <p className="mb-3 mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
+                    <RunBadge state={runState(b)} />
+                    {b.startsAt ? `${dateTime(b.startsAt)} to ` : ""}
+                    {b.endsAt
+                      ? `${b.startsAt ? "" : "until "}${dateTime(b.endsAt)}`
+                      : "No end date"}
+                  </p>
+                  <div className="mt-auto flex gap-2">
+                    <Button variant="secondary" className="flex-1" onClick={() => setEditing(b)}>
+                      <Icon name="edit" className="h-4 w-4" /> Edit
+                    </Button>
+                    <Button
+                      variant="danger"
+                      className="flex-1"
+                      onClick={() => window.confirm("Delete this banner?") && remove.run(b)}
+                    >
+                      Delete
+                    </Button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </QueryState>
       {creating ? (
         <BannerForm
@@ -517,7 +565,7 @@ function Banners() {
           onDone={refresh}
         />
       ) : null}
-    </Card>
+    </>
   );
 }
 

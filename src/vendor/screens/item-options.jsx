@@ -26,6 +26,7 @@ import {
   TextField,
   errorText,
 } from "@/vendor/components/ui";
+import { Card, DishPhoto } from "@/vendor/components/dash";
 import { BRAND, BigButton, PageHeader, Panel } from "@/vendor/components/vendor-ui";
 import { formatMoney } from "@/vendor/lib/format";
 import { toPaise, toRupees } from "@/vendor/lib/money-input";
@@ -34,12 +35,16 @@ import { useRestaurant } from "@/vendor/state/restaurant";
 const KINDS = {
   size: {
     title: "partner.sizes",
+    icon: "resize-outline",
+    none: "partner.noSizesYet",
     hint: "partner.theCustomerPicksOneItsPrice",
     add: "partner.addASize",
     placeholder: "partner.eGHalfFullLarge",
   },
   extra: {
     title: "partner.extras",
+    icon: "add-circle-outline",
+    none: "partner.noExtrasYet",
     hint: "partner.optionalAddOnsTheirPriceIs",
     add: "partner.addAnExtra",
     placeholder: "partner.eGExtraCheese",
@@ -95,56 +100,86 @@ export default function ItemOptions() {
 
   const lists = { size: item.variants, extra: item.addons };
   return (
-    <Screen>
+    <Screen wide>
       <PageHeader title={t("partner.sizesExtras")} />
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 24 }}
       >
-        <Text className="mb-3 text-[15px] font-bold text-ink-700">{item.name}</Text>
-        {Object.entries(KINDS).map(([kind, k]) => (
-          <Panel key={kind} className="mb-4">
-            <Text className="text-[17px] font-extrabold text-ink-900">{t(k.title)}</Text>
-            <Text className="mb-1 mt-0.5 text-[13px] text-ink-500">{t(k.hint)}</Text>
-            {lists[kind].map((o) => (
-              <View key={o.id} className="flex-row items-center border-b border-ink-100 py-2.5">
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("partner.edit", { name: o.name })}
-                  onPress={() => setEditing({ kind, option: o })}
-                  className="flex-1 pr-3 active:opacity-60"
-                >
-                  <Text className="text-[15px] font-bold text-ink-900">{o.name}</Text>
-                  <Text className="text-[13px] text-ink-500">
-                    {kind === "extra" ? "+ " : ""}
-                    {formatMoney(o.pricePaise)}
-                    {o.isDefault ? t("partner.selectedFirst") : ""}
-                    {kind === "extra" && o.maxQty > 1
-                      ? t("partner.upTo", { maxQty: o.maxQty })
-                      : ""}
-                  </Text>
-                </Pressable>
-                <Switch
-                  value={o.isAvailable}
-                  disabled={toggle.isPending}
-                  onValueChange={(isAvailable) =>
-                    toggle.mutate({ kind, optionId: o.id, isAvailable })
-                  }
-                  trackColor={{ true: "#16A34A" }}
-                  accessibilityLabel={t("partner.available2", { name: o.name })}
-                />
-              </View>
-            ))}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setEditing({ kind })}
-              className="mt-2 flex-row items-center py-2 active:opacity-60"
-            >
-              <Ionicons name="add-circle-outline" size={22} color={BRAND} />
-              <Text className="ml-2 text-[15px] font-extrabold text-brand-600">{t(k.add)}</Text>
-            </Pressable>
-          </Panel>
-        ))}
+        <Panel className="mb-3 !flex-row items-center lg:mb-5 lg:!p-5">
+          <DishPhoto dish={item} className="h-16 w-16 rounded-2xl lg:h-20 lg:w-20" width={80} />
+          <div className="ml-4 min-w-0">
+            <p className="text-[18px] font-extrabold leading-snug text-ink-900 lg:text-[21px]">
+              {item.name}
+            </p>
+            <p className="text-[14px] text-ink-500">
+              {t("partner.dishPrice", { price: formatMoney(item.pricePaise) })}
+            </p>
+          </div>
+        </Panel>
+        <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-5">
+          {Object.entries(KINDS).map(([kind, k]) => (
+            <Card key={kind} title={`${t(k.title)} (${lists[kind].length})`}>
+              <p className="-mt-2 mb-3 text-[13px] leading-snug text-ink-500">{t(k.hint)}</p>
+              {lists[kind].length === 0 ? (
+                <div className="mb-3 flex items-center gap-3 rounded-2xl bg-[#FFF8EE] p-4">
+                  <Ionicons name={k.icon} size={26} color={BRAND} />
+                  <p className="min-w-0 text-[14px] leading-snug text-ink-700">{t(k.none)}</p>
+                </div>
+              ) : (
+                <ul className="mb-3 flex flex-col gap-2.5">
+                  {lists[kind].map((o) => (
+                    <li
+                      key={o.id}
+                      className={`flex items-center gap-3 rounded-2xl border border-ink-100 py-1.5 pl-4 pr-3 ${o.isAvailable ? "bg-white" : "bg-[#F7F7F8]"}`}
+                    >
+                      <button
+                        type="button"
+                        aria-label={t("partner.edit", { name: o.name })}
+                        onClick={() => setEditing({ kind, option: o })}
+                        className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 text-left hover:opacity-75"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span
+                            className={`block break-words text-[15px] font-extrabold leading-snug ${o.isAvailable ? "text-ink-900" : "text-ink-500"}`}
+                          >
+                            {o.name}
+                          </span>
+                          <span className="block text-[13px] leading-snug text-ink-500">
+                            {kind === "extra" ? "+ " : ""}
+                            {formatMoney(o.pricePaise)}
+                            {o.isDefault ? t("partner.selectedFirst") : ""}
+                            {kind === "extra" && o.maxQty > 1
+                              ? t("partner.upTo", { maxQty: o.maxQty })
+                              : ""}
+                          </span>
+                        </span>
+                        <Ionicons name="create-outline" size={20} color={BRAND} />
+                      </button>
+                      <Switch
+                        value={o.isAvailable}
+                        disabled={toggle.isPending}
+                        onValueChange={(isAvailable) =>
+                          toggle.mutate({ kind, optionId: o.id, isAvailable })
+                        }
+                        trackColor={{ true: "#16A34A" }}
+                        accessibilityLabel={t("partner.available2", { name: o.name })}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setEditing({ kind })}
+                className="min-h-[48px] flex-row items-center justify-center rounded-2xl border-2 border-dashed border-brand-300 hover:bg-brand-50 active:opacity-60"
+              >
+                <Ionicons name="add" size={22} color={BRAND} />
+                <Text className="ml-1.5 text-[15px] font-extrabold text-brand-600">{t(k.add)}</Text>
+              </Pressable>
+            </Card>
+          ))}
+        </div>
       </ScrollView>
 
       {editing ? (
@@ -206,7 +241,7 @@ function OptionSheet({ kind, option, restaurantId, itemId, onClose, onSaved }) {
       <KeyboardAvoidingView className="flex-1" behavior="padding">
         <Pressable className="flex-1" onPress={onClose} accessibilityLabel={t("common.close")} />
         <View className="rounded-t-3xl bg-white p-5 pb-8">
-          <Text className="mb-3 text-[18px] font-extrabold text-ink-900">
+          <Text className="lean mb-3 text-[21px] font-extrabold text-[#2A0F0A]">
             {option ? t("partner.edit", { name: option.name }) : t(k.add)}
           </Text>
           <TextField

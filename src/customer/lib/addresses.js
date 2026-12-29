@@ -1,4 +1,5 @@
 import { distanceKm } from "@/shared/delivery";
+import { tidyPlace } from "@/customer/lib/town";
 
 /** How each stored address label is shown. "Office" is the stored value `work`. */
 export const LABEL_INFO = {
@@ -12,7 +13,7 @@ export const labelInfo = (label) => LABEL_INFO[label] ?? LABEL_INFO.other;
 
 /** "H.No. 12, Near Bus Stand, Dibai – 203393" */
 export function formatAddress(a) {
-  const text = [a.line2, a.line1, a.city].filter(Boolean).join(", ");
+  const text = [a.line2, a.line1, tidyPlace(a.city)].filter(Boolean).join(", ");
   return a.pincode ? `${text} \u2013 ${a.pincode}` : text;
 }
 

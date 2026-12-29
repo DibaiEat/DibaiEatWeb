@@ -1,17 +1,21 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { Icon } from "../components/icons.jsx";
 import {
+  Avatar,
   Button,
   Card,
+  Choice,
   Empty,
   Field,
   Input,
   Modal,
   PageHeader,
   QueryState,
-  Select,
+  SearchBox,
+  Tabs,
 } from "../components/ui.jsx";
 import NeedRestaurant from "../components/NeedRestaurant.jsx";
 import { api } from "../lib/api.js";
@@ -44,6 +48,9 @@ function PosBill({ scope }) {
     queryFn: () => api.get(`/v1/restaurants/${restaurantId}/menu`),
     enabled: Boolean(restaurantId),
   });
+  const cats = useQuery({ queryKey: ["categories"], queryFn: () => api.get("/v1/categories") });
+  const [category, setCategory] = useState("");
+  const bill = useRef(null);
   const config = useQuery({ queryKey: ["config"], queryFn: () => api.get("/v1/config") });
   const items = (menu.data?.items ?? []).filter(
     (i) =>
@@ -52,7 +59,16 @@ function PosBill({ scope }) {
       i.stockQty !== 0 &&
       (i.variants.length === 0 || i.variants.some((v) => v.isAvailable)),
   );
-  const shown = items.filter((i) => i.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const categories = (cats.data?.categories ?? [])
+    .flatMap((c) => [c, ...(c.children ?? [])])
+    .filter((c) => items.some((i) => i.categoryId === c.id));
+  const shown = items.filter(
+    (i) =>
+      (!category || i.categoryId === category) &&
+      i.name.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+  const inBill = (id) => lines.reduce((n, l) => n + (l.itemId === id ? l.quantity : 0), 0);
+  const pieces = lines.reduce((n, l) => n + l.quantity, 0);
 
   const lineKey = (l) =>
     `${l.itemId}|${l.variantId ?? ""}|${l.addons
@@ -121,106 +137,138 @@ function PosBill({ scope }) {
   return (
     <>
       <PageHeader
-        title="Point of sale"
+        title="Counter sale"
         subtitle={`${scope.current.name} · in-store and phone orders`}
       />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <Card>
-          <Input
-            aria-label="Search dishes"
-            placeholder="Search dishes…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="mb-3"
-          />
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[minmax(0,1fr)_23rem]">
+        <div>
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <SearchBox
+              aria-label="Search dishes"
+              placeholder="Search a dish…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {categories.length > 1 ? (
+              <Tabs
+                value={category}
+                onChange={setCategory}
+                options={[
+                  { value: "", label: "All" },
+                  ...categories.map((c) => ({ value: c.id, label: c.name })),
+                ]}
+              />
+            ) : null}
+          </div>
           <QueryState query={menu}>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 2xl:grid-cols-4">
               {shown.map((i) => (
-                <DishCard key={i.id} item={i} onAdd={add} />
+                <DishCard key={i.id} item={i} count={inBill(i.id)} onAdd={add} />
               ))}
             </div>
-            {shown.length === 0 ? <Empty>No dishes found.</Empty> : null}
+            {shown.length === 0 ? <Empty icon="menu">No dishes found.</Empty> : null}
           </QueryState>
-        </Card>
+        </div>
 
-        <Card title="Bill" className="h-fit lg:sticky lg:top-4">
-          {lines.length === 0 ? <Empty>Tap a dish to add it.</Empty> : null}
-          {lines.map((l, idx) => (
-            <div key={idx} className="mb-2 flex items-center justify-between gap-2 text-sm">
-              <div className="min-w-0">
-                <div className="truncate text-ink">
-                  {l.name}
-                  {l.variantName ? ` (${l.variantName})` : ""}
-                </div>
-                {l.addons.length ? (
-                  <div className="truncate text-xs text-faint">
-                    + {l.addons.map((a) => a.name).join(", ")}
-                  </div>
-                ) : null}
-                <div className="text-xs text-muted">{money(l.unit)} each</div>
-              </div>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="secondary"
-                  className="!h-7 !w-7 !px-0"
-                  aria-label="Fewer"
-                  onClick={() => setQty(l, l.quantity - 1)}
-                >
-                  −
-                </Button>
-                <span className="w-6 text-center font-semibold">{l.quantity}</span>
-                <Button
-                  variant="secondary"
-                  className="!h-7 !w-7 !px-0"
-                  aria-label="More"
-                  onClick={() => setQty(l, Math.min(50, l.quantity + 1))}
-                >
-                  +
-                </Button>
-              </div>
-            </div>
-          ))}
-          <div className="my-3 space-y-0.5 border-t border-line pt-2 text-sm">
-            <div className="flex justify-between text-muted">
-              <span>Items</span>
-              <span>{money(subtotal)}</span>
-            </div>
-            <div className="flex justify-between text-muted">
-              <span>Tax (estimate)</span>
-              <span>{money(estTax)}</span>
-            </div>
-            <div className="flex justify-between font-bold text-ink">
-              <span>Total (estimate)</span>
-              <span>{money(subtotal + estTax)}</span>
-            </div>
-          </div>
-          <Field label="Customer name (optional)">
-            {(id) => (
-              <Input
-                id={id}
-                value={customer}
-                maxLength={100}
-                onChange={(e) => setCustomer(e.target.value)}
-              />
-            )}
-          </Field>
-          <Field label="Paid by">
-            {(id) => (
-              <Select id={id} value={method} onChange={(e) => setMethod(e.target.value)}>
-                <option value="cash">Cash</option>
-                <option value="upi">UPI</option>
-              </Select>
-            )}
-          </Field>
-          <Button
-            className="w-full"
-            disabled={lines.length === 0}
-            loading={charge.busy}
-            onClick={() => charge.run()}
+        {pieces > 0 ? (
+          <button
+            type="button"
+            onClick={() => bill.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            className="sticky bottom-[calc(16px+env(safe-area-inset-bottom))] z-20 ml-16 flex h-14 items-center justify-between gap-3 rounded-full bg-brand-600 px-5 font-extrabold text-white shadow-lg shadow-black/25 md:ml-0 lg:hidden"
           >
-            Charge and complete
-          </Button>
-        </Card>
+            <span>
+              {pieces} {pieces === 1 ? "item" : "items"} · {money(subtotal + estTax)}
+            </span>
+            <span className="flex items-center gap-1.5">
+              Bill <Icon name="down" className="h-4 w-4" />
+            </span>
+          </button>
+        ) : null}
+
+        <div ref={bill} className="scroll-mt-20 lg:sticky lg:top-6">
+          <Card title="Bill">
+            {lines.length === 0 ? <Empty icon="pos">Tap a dish to add it.</Empty> : null}
+            {lines.map((l) => (
+              <div
+                key={lineKey(l)}
+                className="flex items-center justify-between gap-3 border-b border-line py-2.5 text-sm"
+              >
+                <div className="min-w-0">
+                  <p className="break-words font-bold leading-snug text-ink">
+                    {l.name}
+                    {l.variantName ? ` (${l.variantName})` : ""}
+                  </p>
+                  {l.addons.length ? (
+                    <p className="break-words text-xs text-muted">
+                      + {l.addons.map((a) => a.name).join(", ")}
+                    </p>
+                  ) : null}
+                  <p className="text-[13px] text-muted">{money(l.unit * l.quantity)}</p>
+                </div>
+                <div className="flex shrink-0 items-center rounded-full border border-line">
+                  <button
+                    type="button"
+                    className="h-10 w-10 text-lg font-extrabold text-brand-600"
+                    aria-label={`One ${l.name} fewer`}
+                    onClick={() => setQty(l, l.quantity - 1)}
+                  >
+                    −
+                  </button>
+                  <span className="w-6 text-center font-extrabold">{l.quantity}</span>
+                  <button
+                    type="button"
+                    className="h-10 w-10 text-lg font-extrabold text-brand-600"
+                    aria-label={`One ${l.name} more`}
+                    onClick={() => setQty(l, Math.min(50, l.quantity + 1))}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            ))}
+            <div className="my-4 space-y-1 text-sm">
+              <div className="flex justify-between text-muted">
+                <span>Items</span>
+                <span>{money(subtotal)}</span>
+              </div>
+              <div className="flex justify-between text-muted">
+                <span>Tax (estimate)</span>
+                <span>{money(estTax)}</span>
+              </div>
+              <div className="flex justify-between pt-1 text-xl font-extrabold text-ink">
+                <span>Total</span>
+                <span>{money(subtotal + estTax)}</span>
+              </div>
+            </div>
+            <Field label="Customer name (optional)">
+              {(id) => (
+                <Input
+                  id={id}
+                  value={customer}
+                  maxLength={100}
+                  onChange={(e) => setCustomer(e.target.value)}
+                />
+              )}
+            </Field>
+            <Choice
+              label="Paid by"
+              value={method}
+              onChange={setMethod}
+              options={[
+                { value: "cash", label: "Cash" },
+                { value: "upi", label: "UPI" },
+              ]}
+            />
+            <Button
+              className="!h-12 w-full !text-base"
+              disabled={lines.length === 0}
+              loading={charge.busy}
+              onClick={() => charge.run()}
+            >
+              {method === "cash" ? "Cash received, finish" : "UPI received, finish"}
+            </Button>
+          </Card>
+        </div>
       </div>
 
       {receipt ? (
@@ -257,7 +305,7 @@ function PosBill({ scope }) {
   );
 }
 
-function DishCard({ item, onAdd }) {
+function DishCard({ item, count, onAdd }) {
   const [choosing, setChoosing] = useState(false);
   const needsChoice = item.variants.length > 0 || item.addons.length > 0;
   const sizes = item.variants.filter((v) => v.isAvailable);
@@ -267,13 +315,30 @@ function DishCard({ item, onAdd }) {
       <button
         type="button"
         onClick={() => (needsChoice ? setChoosing(true) : onAdd(item, null, []))}
-        className="rounded-2xl border border-line bg-bg p-3.5 text-left transition hover:-translate-y-0.5 hover:border-brand-600 hover:shadow-soft"
+        className={`relative flex flex-col overflow-hidden rounded-[22px] border-2 bg-card text-left shadow-soft transition hover:-translate-y-0.5 hover:border-brand-600 dark:shadow-none ${count ? "border-brand-600" : "border-line"}`}
       >
-        <div className="text-sm font-semibold text-ink">{item.name}</div>
-        <div className="text-xs text-muted">
-          {item.variants.length ? "from " : ""}
-          {money(from)}
-        </div>
+        <Avatar
+          square
+          name={item.name}
+          src={item.imageUrl}
+          className="aspect-[4/3] h-auto w-full !rounded-none !text-3xl"
+        />
+        {count ? (
+          <span className="absolute right-2 top-2 flex h-8 min-w-8 items-center justify-center rounded-full bg-brand-600 px-2 text-sm font-extrabold text-white shadow">
+            {count}
+          </span>
+        ) : null}
+        <span className="flex flex-1 flex-col p-3">
+          <span className="break-words text-sm font-bold leading-snug text-ink md:text-[15px]">
+            {item.name}
+          </span>
+          <span className="mt-auto pt-1 text-[15px] font-extrabold text-brand-600">
+            {item.variants.length ? (
+              <span className="text-[13px] font-normal text-muted">from </span>
+            ) : null}
+            {money(from)}
+          </span>
+        </span>
       </button>
       {choosing ? <Chooser item={item} onAdd={onAdd} onClose={() => setChoosing(false)} /> : null}
     </>
@@ -290,23 +355,21 @@ function Chooser({ item, onAdd, onClose }) {
   return (
     <Modal title={item.name} onClose={onClose}>
       {variants.length ? (
-        <Field label="Size / option">
-          {(id) => (
-            <Select id={id} value={variantId ?? ""} onChange={(e) => setVariantId(e.target.value)}>
-              {variants.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name} · {money(v.pricePaise)}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
+        <Choice
+          label="Size / option"
+          value={variantId}
+          onChange={setVariantId}
+          options={variants.map((v) => ({ value: v.id, label: v.name, sub: money(v.pricePaise) }))}
+        />
       ) : null}
       {addons.length ? (
         <div className="mb-3">
-          <span className="mb-1 block text-sm font-medium text-muted">Extras</span>
+          <span className="mb-1 block text-sm font-bold text-ink">Extras</span>
           {addons.map((a) => (
-            <label key={a.id} className="flex items-center gap-2 py-0.5 text-sm text-ink">
+            <label
+              key={a.id}
+              className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-line text-[15px] text-ink last:border-0"
+            >
               <input
                 type="checkbox"
                 checked={picked.some((p) => p.id === a.id)}
@@ -314,7 +377,8 @@ function Chooser({ item, onAdd, onClose }) {
                   setPicked((p) => (e.target.checked ? [...p, a] : p.filter((x) => x.id !== a.id)))
                 }
               />
-              {a.name} · +{money(a.pricePaise)}
+              <span className="flex-1 break-words">{a.name}</span>
+              <span className="font-bold">+{money(a.pricePaise)}</span>
             </label>
           ))}
         </div>

@@ -98,100 +98,110 @@ function Form({ restaurant: r }) {
   const first = hours ? WEEK.find((d) => hours[d]) : undefined;
 
   return (
-    <Screen>
+    <Screen wide>
       <PageHeader title={t("partner.openingHours")} />
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 24 }}
       >
-        <Panel className="mb-3">
-          <View className="flex-row items-center justify-between">
-            <View className="flex-1 pr-3">
-              <Text className="text-[15px] font-bold text-ink-900">
-                {t("partner.openAndCloseByItself")}
-              </Text>
-              <Text className="text-[12px] text-ink-500">
-                {hours
-                  ? t("partner.theRestaurantOpensAndClosesAt")
-                  : t("partner.offYouOpenAndCloseThe")}
-              </Text>
+        <div
+          className={
+            hours
+              ? "lg:grid lg:grid-cols-[1.4fr_1fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-5"
+              : "lg:max-w-[640px]"
+          }
+        >
+          <Panel className="mb-3 lg:order-2 lg:!p-6">
+            <View className="flex-row items-center justify-between">
+              <View className="flex-1 pr-3">
+                <Text className="text-[15px] font-bold text-ink-900">
+                  {t("partner.openAndCloseByItself")}
+                </Text>
+                <Text className="text-[12px] text-ink-500">
+                  {hours
+                    ? t("partner.theRestaurantOpensAndClosesAt")
+                    : t("partner.offYouOpenAndCloseThe")}
+                </Text>
+              </View>
+              <Switch
+                value={hours !== null}
+                onValueChange={(on) => setHours(on ? DAYS.map(() => USUAL) : null)}
+                trackColor={{ true: "#16A34A" }}
+                accessibilityLabel={t("partner.openAndCloseByItself")}
+              />
             </View>
-            <Switch
-              value={hours !== null}
-              onValueChange={(on) => setHours(on ? DAYS.map(() => USUAL) : null)}
-              trackColor={{ true: "#16A34A" }}
-              accessibilityLabel={t("partner.openAndCloseByItself")}
-            />
-          </View>
-        </Panel>
-
-        {hours ? (
-          <Panel className="mb-3 !py-1">
-            {WEEK.map((day, i) => {
-              const slot = hours[day];
-              const name = t(`day.${day}`);
-              return (
-                <View
-                  key={day}
-                  className={`flex-row flex-wrap items-center justify-between py-3 ${i < 6 ? "border-b border-ink-100" : ""}`}
-                  style={{ gap: 8 }}
-                >
-                  <View className="flex-row items-center">
-                    <Switch
-                      value={slot !== null}
-                      onValueChange={(on) => setDay(day, on ? USUAL : null)}
-                      trackColor={{ true: "#16A34A" }}
-                      accessibilityLabel={name}
-                    />
-                    <Text className="ml-2 text-[15px] font-semibold text-ink-900">{name}</Text>
-                  </View>
-                  {slot ? (
-                    <View className="flex-row items-center" style={{ gap: 6 }}>
-                      <TimeButton
-                        label={t("partner.opensAt", { name })}
-                        time={slot[0]}
-                        onPress={() => setPicking({ day, end: 0 })}
-                      />
-                      <Text className="text-ink-500">–</Text>
-                      <TimeButton
-                        label={t("partner.closesAt", { name })}
-                        time={slot[1]}
-                        onPress={() => setPicking({ day, end: 1 })}
-                      />
-                    </View>
-                  ) : (
-                    <Text className="text-[14px] font-semibold text-ink-500">
-                      {t("customer.closed")}
-                    </Text>
-                  )}
-                </View>
-              );
-            })}
           </Panel>
-        ) : null}
 
-        {first !== undefined ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setHours((week) => week.map((v) => (v ? week[first] : v)))}
-            className="mb-3 flex-row items-center justify-center active:opacity-60"
-          >
-            <Ionicons name="copy-outline" size={16} color={BRAND} />
-            <Text className="ml-1.5 text-[14px] font-extrabold text-brand-600">
-              {t("partner.sameTimesOnEveryOpenDay")}
-            </Text>
-          </Pressable>
-        ) : null}
-        {hours ? (
-          <Text className="mb-4 px-1 text-[12px] text-ink-500">
-            {t("partner.closingAfterMidnightIsFineFor")}
-          </Text>
-        ) : null}
-        <BigButton
-          title={t("common.save")}
-          loading={save.isPending}
-          onPress={() => save.mutate()}
-        />
+          {hours ? (
+            <Panel className="mb-3 !py-1 lg:order-1 lg:row-span-2 lg:!px-6 lg:!py-3">
+              {WEEK.map((day, i) => {
+                const slot = hours[day];
+                const name = t(`day.${day}`);
+                return (
+                  <View
+                    key={day}
+                    className={`flex-row flex-wrap items-center justify-between py-3 ${i < 6 ? "border-b border-ink-100" : ""}`}
+                    style={{ gap: 8 }}
+                  >
+                    <View className="flex-row items-center">
+                      <Switch
+                        value={slot !== null}
+                        onValueChange={(on) => setDay(day, on ? USUAL : null)}
+                        trackColor={{ true: "#16A34A" }}
+                        accessibilityLabel={name}
+                      />
+                      <Text className="ml-2 text-[15px] font-semibold text-ink-900">{name}</Text>
+                    </View>
+                    {slot ? (
+                      <View className="flex-row items-center" style={{ gap: 6 }}>
+                        <TimeButton
+                          label={t("partner.opensAt", { name })}
+                          time={slot[0]}
+                          onPress={() => setPicking({ day, end: 0 })}
+                        />
+                        <Text className="text-ink-500">–</Text>
+                        <TimeButton
+                          label={t("partner.closesAt", { name })}
+                          time={slot[1]}
+                          onPress={() => setPicking({ day, end: 1 })}
+                        />
+                      </View>
+                    ) : (
+                      <Text className="text-[14px] font-semibold text-ink-500">
+                        {t("customer.closed")}
+                      </Text>
+                    )}
+                  </View>
+                );
+              })}
+            </Panel>
+          ) : null}
+
+          <div className="flex flex-col lg:order-3">
+            {first !== undefined ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setHours((week) => week.map((v) => (v ? week[first] : v)))}
+                className="mb-3 flex-row items-center justify-center active:opacity-60"
+              >
+                <Ionicons name="copy-outline" size={16} color={BRAND} />
+                <Text className="ml-1.5 text-[14px] font-extrabold text-brand-600">
+                  {t("partner.sameTimesOnEveryOpenDay")}
+                </Text>
+              </Pressable>
+            ) : null}
+            {hours ? (
+              <Text className="mb-4 px-1 text-[12px] text-ink-500">
+                {t("partner.closingAfterMidnightIsFineFor")}
+              </Text>
+            ) : null}
+            <BigButton
+              title={t("common.save")}
+              loading={save.isPending}
+              onPress={() => save.mutate()}
+            />
+          </div>
+        </div>
       </ScrollView>
       {picking ? (
         <TimeSheet

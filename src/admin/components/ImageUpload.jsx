@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../lib/api.js";
+import { Icon } from "./icons.jsx";
 import { Notice, errorMessage } from "./ui.jsx";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -17,6 +18,7 @@ export function ImageUpload({
   onUploaded,
   label = "Upload image",
   current,
+  wide = false,
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -63,26 +65,39 @@ export function ImageUpload({
   }
 
   return (
-    <div className="mb-3">
-      <span className="mb-1 block text-sm font-medium text-muted">{label}</span>
-      <div className="flex items-center gap-3">
+    <div className="mb-4">
+      <span className="mb-1.5 block text-sm font-bold text-ink">{label}</span>
+      <label
+        className={`relative flex cursor-pointer items-center justify-center overflow-hidden rounded-[20px] border-2 border-dashed border-line bg-bg text-center transition focus-within:border-brand-600 hover:border-brand-600 ${wide ? "aspect-[2/1]" : "h-40"} ${busy ? "pointer-events-none" : ""}`}
+      >
         {preview ? (
-          <img
-            src={preview}
-            alt=""
-            className="h-14 w-14 rounded-lg border border-line object-cover"
-          />
+          // eslint-disable-next-line @next/next/no-img-element -- already the right size
+          <img src={preview} alt="" className="h-full w-full object-contain" />
+        ) : (
+          <span className="px-4 text-sm text-muted">
+            <Icon name="image" className="mx-auto mb-1 h-8 w-8 text-brand-600" />
+            <b className="block text-ink">Choose a picture</b>
+            JPG, PNG or WebP, up to 15 MB
+          </span>
+        )}
+        {busy || preview ? (
+          <span className="absolute bottom-2 right-2 rounded-full bg-black/70 px-3 py-1.5 text-xs font-bold text-white">
+            {busy ? "Uploading…" : "Change picture"}
+          </span>
         ) : null}
         <input
           type="file"
           accept={TYPES.join(",")}
           onChange={onFile}
           disabled={busy}
-          className="text-sm text-muted file:mr-3 file:rounded-lg file:border file:border-solid file:border-line file:bg-card file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-ink"
+          className="sr-only"
         />
-        {busy ? <span className="text-xs text-muted">Uploading…</span> : null}
-      </div>
-      <Notice>{error}</Notice>
+      </label>
+      {error ? (
+        <div className="mt-2">
+          <Notice>{error}</Notice>
+        </div>
+      ) : null}
     </div>
   );
 }

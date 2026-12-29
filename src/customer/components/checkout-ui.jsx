@@ -1,6 +1,6 @@
 import { useT } from "@/core/i18n";
 import { Ionicons } from "@/native/icons";
-import { Pressable, Text, View, useWindowDimensions } from "@/native";
+import { Pressable, Text, View } from "@/native";
 import { formatAddress, labelInfo } from "@/customer/lib/addresses";
 import { formatMoney } from "@/customer/lib/format";
 import { RED } from "@/customer/components/home-parts";
@@ -32,7 +32,7 @@ export function SectionTitle({ icon, title, action }) {
   return (
     <View className="mb-2.5 flex-row items-center">
       <Ionicons name={icon} size={22} color={RED} />
-      <Text className="ml-2 flex-1 lean text-[19px] font-extrabold text-[#2A0F0A] md:text-[23px]">
+      <Text className="ml-2 flex-1 lean text-[clamp(16px,5vw,19px)] font-extrabold text-[#2A0F0A] md:text-[23px]">
         {title}
       </Text>
       {action}
@@ -57,9 +57,11 @@ export function SavingBanner({ paise }) {
 function BillRow({ label, value, green, strong }) {
   return (
     <View className="flex-row items-center justify-between py-1.5">
-      <Text className={`text-[15px] ${green ? "text-green-700" : "text-ink-900"}`}>{label}</Text>
+      <Text className={`shrink pr-1.5 text-[15px] ${green ? "text-green-700" : "text-ink-900"}`}>
+        {label}
+      </Text>
       <Text
-        className={`text-[15px] ${strong ? "font-black" : "font-semibold"} ${
+        className={`shrink-0 !whitespace-nowrap text-[15px] ${strong ? "font-black" : "font-semibold"} ${
           green ? "text-green-700" : "text-ink-900"
         }`}
       >
@@ -104,7 +106,7 @@ export function Bill({ q, count, currency, totalLabel, couponCode }) {
       <BillRow label={t("customer.taxes")} value={money(b.tax)} />
       <View className="my-1.5 h-px bg-ink-100" />
       <View className="flex-row items-center justify-between py-1">
-        <Text className="shrink pr-2 text-[18px] font-black text-ink-900">
+        <Text className="shrink text-balance pr-2 text-[clamp(16px,4.9vw,18px)] font-black text-ink-900">
           {totalLabel ?? t("customer.totalPayable")}
         </Text>
         <Text className="shrink-0 whitespace-nowrap text-[22px] font-black text-ink-900">
@@ -128,8 +130,8 @@ export function AddressOption({ address, selected, onPress }) {
         selected ? "border-brand-600 bg-brand-50" : "border-ink-100 bg-white"
       }`}
     >
-      <Ionicons name={info.icon} size={30} color={selected ? RED : "#3B3B42"} />
-      <View className="ml-3 flex-1">
+      <Ionicons name={info.icon} size={28} color={selected ? RED : "#3B3B42"} />
+      <View className="ml-2.5 flex-1">
         <View className="flex-row items-center">
           <Text className="text-[16px] font-extrabold text-ink-900">{t(info.title)}</Text>
           {address.isDefault ? (
@@ -140,7 +142,7 @@ export function AddressOption({ address, selected, onPress }) {
             </View>
           ) : null}
         </View>
-        <Text className="mt-0.5 text-[13px] leading-[18px] text-ink-700" numberOfLines={4}>
+        <Text className="mt-0.5 text-[13px] leading-[18px] text-ink-700" numberOfLines={6}>
           {formatAddress(address)}
         </Text>
       </View>
@@ -153,7 +155,7 @@ export function AddressOption({ address, selected, onPress }) {
 export function Radio({ on }) {
   return (
     <View
-      className={`h-6 w-6 items-center justify-center rounded-full border-2 ${
+      className={`ml-1 h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${
         on ? "border-brand-600" : "border-ink-300"
       }`}
     >
@@ -176,9 +178,8 @@ export function TwoColumns({ children, side }) {
 export function BottomCta({ label, amount, onPress, disabled, loading }) {
   const t = useT();
   const off = disabled || loading;
-  const { width, fontScale } = useWindowDimensions();
-  const narrow = width / fontScale < 350;
-  const size = narrow ? "text-[15px]" : "text-[19px]";
+  // It grows with the screen, so that the words and the amount stay on one line on every phone.
+  const size = "text-[clamp(14px,4.4vw,19px)] lg:text-[17px]";
   return (
     <View className="!fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-3xl bg-white/95 px-3 pt-3 pb-safe md:rounded-t-3xl lg:!static lg:max-w-none lg:bg-transparent lg:px-4 lg:pt-1">
       <Pressable
@@ -198,13 +199,15 @@ export function BottomCta({ label, amount, onPress, disabled, loading }) {
           elevation: 8,
         }}
       >
-        <Text className={`shrink text-center font-extrabold text-white ${size}`}>
+        <Text className={`shrink text-balance text-center font-extrabold text-white ${size}`}>
           {loading ? t("customer.pleaseWait") : label}
         </Text>
         {amount ? (
           <>
-            <View className={`h-6 w-px bg-white/70 ${narrow ? "mx-2" : "mx-3"}`} />
-            <Text className={`font-extrabold text-white ${size}`}>{amount}</Text>
+            <View className="mx-2.5 h-6 w-px shrink-0 bg-white/70 sm:mx-3" />
+            <Text className={`shrink-0 !whitespace-nowrap font-extrabold text-white ${size}`}>
+              {amount}
+            </Text>
           </>
         ) : null}
       </Pressable>

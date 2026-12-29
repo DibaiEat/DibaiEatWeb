@@ -8,7 +8,11 @@ import { useAuth } from "@/vendor/state/auth";
 export default function Verify() {
   const t = useT();
   return (
-    <AuthSplit image="/art/mail-key.webp" ownPlate title={t("partner.accessYourRestaurantPartnerAccount")}>
+    <AuthSplit
+      image="/art/mail-key.webp"
+      ownPlate
+      title={t("partner.accessYourRestaurantPartnerAccount")}
+    >
       <VerifyScreen useAuth={useAuth} />
     </AuthSplit>
   );

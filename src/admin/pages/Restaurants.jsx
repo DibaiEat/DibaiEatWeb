@@ -3,18 +3,24 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { HoursEditor } from "../components/HoursEditor.jsx";
+import { Icon } from "../components/icons.jsx";
 import { ImageUpload } from "../components/ImageUpload.jsx";
 import { PlacePicker, validPlace } from "../components/Map.jsx";
 import {
+  Avatar,
   Badge,
   Button,
   Card,
+  Empty,
   Field,
   Input,
   Modal,
   PageHeader,
   QueryState,
-  Table,
+  SearchBox,
+  Switch,
+  Tabs,
+  Who,
   statusTone,
 } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
@@ -153,7 +159,7 @@ function RestaurantForm({ restaurant: r, onClose, onDone }) {
           />
         </div>
       ) : null}
-      <div className="mt-2 flex justify-end gap-2">
+      <div className="form-actions">
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
@@ -192,14 +198,13 @@ function Staff({ restaurant, onClose }) {
       <QueryState query={staff}>
         <ul className="mb-4 divide-y divide-line text-sm">
           {staff.data?.staff?.map((s) => (
-            <li key={s.userId} className="flex items-center justify-between py-2">
-              <span className="text-ink">
-                {s.fullName ?? s.email ?? s.userId.slice(0, 8)}{" "}
-                <Badge tone="brand">{s.staffRole === "vendor_owner" ? "Owner" : "Manager"}</Badge>
-                {s.fullName && s.email ? (
-                  <span className="block text-xs text-muted">{s.email}</span>
-                ) : null}
-              </span>
+            <li key={s.userId} className="flex items-center justify-between gap-3 py-3">
+              <Who
+                name={s.fullName ?? s.email ?? s.userId.slice(0, 8)}
+                sub={[s.staffRole === "vendor_owner" ? "Owner" : "Manager", s.fullName && s.email]
+                  .filter(Boolean)
+                  .join(" · ")}
+              />
               {s.staffRole !== "vendor_owner" ? (
                 <Button variant="danger" loading={remove.busy} onClick={() => remove.run(s.userId)}>
                   Remove
@@ -224,18 +229,105 @@ function Staff({ restaurant, onClose }) {
   );
 }
 
+function RestaurantCard({ restaurant: r, busy, onEdit, onStaff, onOpen, onStatus }) {
+  const [broken, setBroken] = useState(false);
+  const active = r.status === "active";
+  return (
+    <li className="flex flex-col overflow-hidden rounded-[24px] border border-line bg-card shadow-soft dark:shadow-none">
+      <div className="relative h-28 bg-[linear-gradient(110deg,#FFD766,#FF9A2E_55%,#D8201C)] md:h-32">
+        {r.coverUrl && !broken ? (
+          // eslint-disable-next-line @next/next/no-img-element -- already the right size
+          <img
+            src={r.coverUrl}
+            alt=""
+            loading="lazy"
+            onError={() => setBroken(true)}
+            className={`h-full w-full object-cover ${active ? "" : "grayscale"}`}
+          />
+        ) : null}
+        <span className="absolute right-3 top-3 rounded-full bg-card capitalize">
+          <Badge tone={statusTone(r.status)}>{r.status}</Badge>
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col p-4 pt-0">
+        <Avatar
+          name={r.name}
+          src={r.logoUrl}
+          square
+          className="relative -mt-8 h-16 w-16 border-4 border-card text-lg"
+        />
+        <h2 className="mt-2 break-words text-[18px] font-extrabold leading-snug text-ink">
+          {r.name}
+        </h2>
+        <p className="flex gap-1.5 break-words text-[13px] leading-snug text-muted">
+          <Icon name="pin" className="mt-px h-4 w-4 shrink-0" />
+          {[r.addressLine, r.city].filter(Boolean).join(", ")}
+        </p>
+        <p className="mt-1 text-[13px] text-muted">
+          Minimum order <b className="text-ink">{money(r.minOrderPaise)}</b>
+          {r.phone ? null : (
+            <span className="text-red-600 dark:text-red-400"> · No phone number</span>
+          )}
+        </p>
+        <div className="mt-auto pt-3">
+          {active ? (
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-bg px-3.5 py-2.5">
+              <span className="text-sm font-bold text-ink">
+                {r.isOpen ? "Taking orders" : "Closed now"}
+              </span>
+              <Switch
+                checked={r.isOpen}
+                disabled={busy}
+                onChange={onOpen}
+                label={`${r.name} takes orders`}
+              />
+            </div>
+          ) : (
+            <Button className="w-full" disabled={busy} onClick={() => onStatus("active")}>
+              {r.status === "pending" ? "Approve" : "Make active again"}
+            </Button>
+          )}
+          <div className="mt-2.5 flex gap-2">
+            <Button variant="secondary" className="flex-1 !px-2" onClick={onEdit}>
+              <Icon name="edit" className="h-4 w-4" /> Edit
+            </Button>
+            <Button variant="secondary" className="flex-1 !px-2" onClick={onStaff}>
+              <Icon name="users" className="h-4 w-4" /> Staff
+            </Button>
+            {r.status === "suspended" ? null : (
+              <Button
+                variant="danger"
+                className="flex-1 !px-2"
+                disabled={busy}
+                onClick={() =>
+                  window.confirm(`Suspend ${r.name}? Customers will no longer see it.`) &&
+                  onStatus("suspended")
+                }
+              >
+                Suspend
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 export default function Restaurants() {
   const qc = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [staffOf, setStaffOf] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [status, setStatusFilter] = useState("");
+  const [q, setQ] = useState("");
   const list = useQuery({
     queryKey: ["my-restaurants"],
     queryFn: () => api.get("/v1/restaurants/mine"),
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["my-restaurants"] });
   const setStatus = useAction(
-    async (id, status) => api.put(`/v1/admin/restaurants/${id}/status`, { status }),
+    async (id, to) => api.put(`/v1/admin/restaurants/${id}/status`, { status: to }),
     { onDone: refresh },
   );
 
@@ -243,92 +335,74 @@ export default function Restaurants() {
     onDone: refresh,
   });
 
-  const columns = [
-    {
-      key: "name",
-      header: "Restaurant",
-      render: (r) => (
-        <div>
-          <div className="font-semibold">{r.name}</div>
-          <div className="text-xs text-muted">
-            {r.addressLine}, {r.city}
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (r) => <Badge tone={statusTone(r.status)}>{r.status}</Badge>,
-    },
-    {
-      key: "open",
-      header: "Accepting orders",
-      render: (r) => (
-        <div className="flex items-center gap-2">
-          {r.isOpen ? <Badge tone="green">Open</Badge> : <Badge>Closed</Badge>}
-          {r.status === "active" ? (
-            <Button
-              variant="ghost"
-              loading={setOpen.busy}
-              onClick={() => setOpen.run(r.id, !r.isOpen)}
-            >
-              {r.isOpen ? "Close" : "Open"}
-            </Button>
-          ) : null}
-        </div>
-      ),
-    },
-    { key: "min", header: "Min order", render: (r) => money(r.minOrderPaise) },
-    {
-      key: "actions",
-      header: "",
-      className: "text-right",
-      render: (r) => (
-        <div className="flex justify-end gap-2" onClick={(e) => e.stopPropagation()}>
-          <Button variant="secondary" onClick={() => setEditing(r)}>
-            Edit
-          </Button>
-          <Button variant="secondary" onClick={() => setStaffOf(r)}>
-            Staff
-          </Button>
-          {r.status !== "active" ? (
-            <Button loading={setStatus.busy} onClick={() => setStatus.run(r.id, "active")}>
-              Approve
-            </Button>
-          ) : null}
-          {r.status !== "suspended" ? (
-            <Button
-              variant="danger"
-              loading={setStatus.busy}
-              onClick={() => setStatus.run(r.id, "suspended")}
-            >
-              Suspend
-            </Button>
-          ) : null}
-        </div>
-      ),
-    },
-  ];
+  const all = list.data?.restaurants ?? [];
+  const needle = q.trim().toLowerCase();
+  const shown = all.filter(
+    (r) => (!status || r.status === status) && r.name.toLowerCase().includes(needle),
+  );
+  const count = (of) => all.filter((r) => r.status === of).length;
 
   return (
     <>
       <PageHeader
         title="Restaurants"
-        subtitle="Onboard, approve and suspend"
-        actions={<Button onClick={() => setCreating(true)}>New restaurant</Button>}
+        subtitle={`${all.length} on DEat · ${all.filter((r) => r.status === "active" && r.isOpen).length} open now`}
+        actions={
+          <Button onClick={() => setCreating(true)}>
+            <Icon name="plus" className="h-4 w-4" /> New restaurant
+          </Button>
+        }
       />
-      <Card>
-        <QueryState query={list}>
-          <Table
-            columns={columns}
-            rows={list.data?.restaurants ?? []}
-            empty="No restaurants yet. Add your first one to start taking orders."
-            emptyIcon="store"
-            emptyAction={<Button onClick={() => setCreating(true)}>New restaurant</Button>}
-          />
-        </QueryState>
-      </Card>
+      <div className="mb-4 flex flex-wrap items-center gap-3 md:mb-5">
+        <Tabs
+          value={status}
+          onChange={setStatusFilter}
+          options={[
+            { value: "", label: "All" },
+            { value: "active", label: "Active" },
+            { value: "pending", label: "To approve", count: count("pending") },
+            { value: "suspended", label: "Suspended" },
+          ]}
+        />
+        <SearchBox
+          aria-label="Search restaurants"
+          placeholder="Search a restaurant…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      </div>
+      <QueryState query={list}>
+        {shown.length === 0 ? (
+          <Card>
+            <Empty
+              icon="store"
+              action={
+                all.length === 0 ? (
+                  <Button onClick={() => setCreating(true)}>New restaurant</Button>
+                ) : null
+              }
+            >
+              {all.length === 0
+                ? "No restaurants yet. Add your first one to start taking orders."
+                : "No restaurant matches."}
+            </Empty>
+          </Card>
+        ) : (
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))] gap-3 md:gap-5">
+            {shown.map((r) => (
+              <RestaurantCard
+                key={r.id}
+                restaurant={r}
+                busy={setOpen.busy || setStatus.busy}
+                onEdit={() => setEditing(r)}
+                onStaff={() => setStaffOf(r)}
+                onOpen={(isOpen) => setOpen.run(r.id, isOpen)}
+                onStatus={(to) => setStatus.run(r.id, to)}
+              />
+            ))}
+          </ul>
+        )}
+      </QueryState>
       {creating ? <RestaurantForm onClose={() => setCreating(false)} onDone={refresh} /> : null}
       {editing ? (
         <RestaurantForm restaurant={editing} onClose={() => setEditing(null)} onDone={refresh} />

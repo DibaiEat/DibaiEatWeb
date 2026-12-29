@@ -66,7 +66,10 @@ function Title({ text, gold, line }) {
       >
         {word}
         {word === yellow ? (
-          <Rays className="-right-[.95em] -top-[.42em] hidden h-[.85em] w-[.85em] lg:block lg:[&:lang(hi)]:hidden" />
+          // As the last word it may stand under another line: then beside it, not above it.
+          <Rays
+            className={`hidden h-[.85em] w-[.85em] lg:block lg:[&:lang(hi)]:hidden ${start + word.length === text.length ? "-right-[1.05em] top-0" : "-right-[.95em] -top-[.42em]"}`}
+          />
         ) : null}
         {word === under ? (
           <svg

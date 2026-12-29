@@ -1,31 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
 import { getSalesReport } from "@/vendor/api/endpoints";
 
+export { axisTop, growthPercent, lastDays, sumDays } from "@/core/days";
+
 const POLL_MS = 60_000;
 
-/** The sales report for the last 30 days (delivered orders). The server picks the dates in its own time zone. */
-export function useSales(restaurantId) {
+/** Only the owner may see the money (the API checks it too): a manager's page must not ask for it. */
+export const seesMoney = (restaurant) => restaurant?.staffRole === "vendor_owner";
+
+/**
+ * The sales report (delivered orders) of the last 30 days, or of `range` { from, to } as YYYY-MM-DD.
+ * Without a range the server picks the dates in its own time zone.
+ */
+export function useSales(restaurant, range) {
   return useQuery({
-    queryKey: ["sales", restaurantId],
-    queryFn: () => getSalesReport(restaurantId),
-    enabled: Boolean(restaurantId),
+    queryKey: ["sales", restaurant?.id, range ?? "month"],
+    queryFn: () => getSalesReport(restaurant.id, range),
+    enabled: seesMoney(restaurant),
     refetchInterval: POLL_MS,
   });
-}
-
-/** Adds up the last `n` days (the last entry of `daily` is today), starting `skip` days back. */
-export function sumDays(daily = [], n, skip = 0) {
-  const end = daily.length - skip;
-  const days = daily.slice(Math.max(0, end - n), Math.max(0, end));
-  return {
-    orders: days.reduce((s, d) => s + d.orders, 0),
-    totalPaise: days.reduce((s, d) => s + d.totalPaise, 0),
-    days: days.length,
-  };
-}
-
-/** Percent change from `before` to `now`, or null when there is nothing to compare with. */
-export function growthPercent(now, before) {
-  if (!before || before <= 0) return null;
-  return Math.round(((now - before) * 100) / before);
 }

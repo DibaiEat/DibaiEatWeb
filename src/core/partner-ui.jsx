@@ -59,7 +59,7 @@ export function Wordmark({ size = 26 }) {
 export function PageHeader({ title, back = true, right }) {
   const t = useT();
   return (
-    <View className="flex-row items-center py-2">
+    <View className="flex-row items-center py-2 lg:pb-5">
       {back ? (
         <Pressable
           accessibilityRole="button"
@@ -140,14 +140,14 @@ export function WelcomeBanner({ small, title, text, art, children }) {
       <Corner className="right-0 top-0 h-[78%] w-[24%] lg:block" />
       <div className="min-w-0 flex-1">
         {small ? <p className="text-[16px] text-ink-700 lg:text-[18px]">{small}</p> : null}
-        <p className="lean line-clamp-4 text-[24px] font-extrabold leading-[1.25] text-[#2A0F0A] lg:text-[44px]">
+        <p className="lean line-clamp-4 text-[24px] font-extrabold leading-[1.25] text-[#2A0F0A] lg:text-[34px] xl:text-[44px]">
           {title}
         </p>
         <p className="mt-1.5 hidden max-w-[460px] text-[15px] leading-6 text-ink-700 lg:block">
           {text}
         </p>
       </div>
-      <Stand art={art} className="hidden w-[250px] shrink-0 lg:mr-[13%] lg:block" />
+      <Stand art={art} className="hidden w-[250px] shrink-0 lg:mr-[2%] lg:block xl:mr-[13%]" />
       {children}
     </div>
   );
@@ -221,8 +221,8 @@ export function BigButton({ title, onPress, loading, disabled, variant = "solid"
       accessibilityRole="button"
       onPress={onPress}
       disabled={disabled || loading}
-      className={`flex-row items-center justify-center rounded-full py-3.5 active:opacity-80 ${
-        solid ? "bg-brand-600" : "border-2 border-brand-600 bg-white"
+      className={`flex-row items-center justify-center rounded-full border-2 border-brand-600 py-3 active:opacity-80 ${
+        solid ? "bg-brand-600" : "bg-white"
       } ${disabled || loading ? "opacity-50" : ""}`}
     >
       {icon ? (

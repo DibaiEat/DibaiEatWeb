@@ -6,6 +6,10 @@ export const HOME_TOWN = {
   pincode: process.env.NEXT_PUBLIC_DEFAULT_PINCODE ?? "203393",
 };
 
-/** The town in the letters of the language: our own town is "डिबाई" in Hindi, others stay as typed. */
+/** A place name that was typed in small letters only gets its capitals: "new delhi" -> "New Delhi". */
+export const tidyPlace = (name) =>
+  !name || /[A-Z]/.test(name) ? name : name.replace(/(^|[\s-])[a-z]/g, (x) => x.toUpperCase());
+
+/** The town in the letters of the language: our own town is "डिबाई" in Hindi, others in the letters typed. */
 export const cityName = (city, code) =>
-  code === "hi" && /^(dibai|debai)$/i.test(city?.trim() ?? "") ? "डिबाई" : city;
+  code === "hi" && /^(dibai|debai)$/i.test(city?.trim() ?? "") ? "डिबाई" : tidyPlace(city);

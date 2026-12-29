@@ -54,15 +54,38 @@ export function RedWord({ children }) {
   );
 }
 
-/** A headline with its key word in red; the whole of it when `word` is not in the text. */
-export function Headline({ text, word }) {
-  const at = word ? text.indexOf(word) : -1;
-  if (at < 0) return <RedWord>{text}</RedWord>;
+/** The small logo of the panels: white cutlery on a red tile, beside the name. */
+export function PanelLogo({ size = 24 }) {
   return (
-    <>
-      {text.slice(0, at)}
-      <RedWord>{word}</RedWord>
-      {text.slice(at + word.length)}
-    </>
+    <span role="img" aria-label="DEat" className="flex items-center gap-2">
+      <span
+        className="flex shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white"
+        style={{ width: size + 8, height: size + 8 }}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          style={{ width: size - 4, height: size - 4 }}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M5 4l15 16M20 4c-4 1-7 4-6 8M14 12L5 20M5 4c-1 4 1 7 5 8" />
+        </svg>
+      </span>
+      <span className="font-black italic leading-none tracking-tight">
+        <span className="block text-title" style={{ fontSize: size }}>
+          DEAT
+        </span>
+        <span
+          className="block font-extrabold tracking-normal text-brand-500"
+          style={{ fontSize: size / 2.2 }}
+        >
+          DibaiEat
+        </span>
+      </span>
+    </span>
   );
 }

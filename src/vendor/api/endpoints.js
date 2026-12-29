@@ -14,6 +14,13 @@ export const getOrder = (restaurantId, orderId) =>
 export const setOrderStatus = (restaurantId, orderId, body) =>
   api.post(`/v1/restaurants/${restaurantId}/orders/${orderId}/status`, body);
 
+/** A sale at the counter or on the phone, paid at once. `key` makes a repeated try the same sale. */
+export const createCounterSale = (restaurantId, body, key) =>
+  api.post(`/v1/restaurants/${restaurantId}/pos/orders`, body, { "Idempotency-Key": key });
+export const getConfig = () => api.get("/v1/config");
+export const getStockAlerts = (restaurantId) =>
+  api.get(`/v1/restaurants/${restaurantId}/stock-alerts`);
+
 export const getMenu = (restaurantId) => api.get(`/v1/restaurants/${restaurantId}/menu`);
 export const updateItem = (restaurantId, itemId, body) =>
   api.patch(`/v1/restaurants/${restaurantId}/items/${itemId}`, body);
@@ -25,6 +32,9 @@ export const getOrdersOverview = (restaurantId, params) =>
 /** What DEat owes the restaurant (owners only). */
 export const getSettlement = (restaurantId) =>
   api.get(`/v1/restaurants/${restaurantId}/settlement`);
+/** Delivered orders, newest first, with DEat's commission on each (owners only). */
+export const getSettlementOrders = (restaurantId, params) =>
+  api.get(`/v1/restaurants/${restaurantId}/settlement/orders`, params);
 export const getCategories = () => api.get("/v1/categories");
 export const createItem = (restaurantId, body) =>
   api.post(`/v1/restaurants/${restaurantId}/items`, body);

@@ -36,6 +36,7 @@ import { couponBadge, couponText } from "@/customer/lib/coupons";
 import { CartPanel } from "@/customer/components/cart-panel";
 import { RestaurantHero } from "@/customer/components/restaurant-hero";
 import { foodEmoji } from "@/customer/lib/emoji";
+import { flyToCart } from "@/customer/lib/fly-to-cart";
 import { foodImage } from "@/customer/lib/food-images";
 import {
   etaRange,
@@ -145,12 +146,12 @@ function MenuSoon({ name }) {
         <h2 className="mt-4 text-balance text-[28px] font-extrabold leading-tight tracking-tight text-ink-900 md:mt-0 md:text-[clamp(34px,3.2vw,52px)]">
           {t("customer.menuComingSoon")}
         </h2>
-        <p className="mt-2.5 text-[15px] leading-6 text-ink-700 md:max-w-md md:text-[17px] md:leading-7">
+        <p className="mt-2.5 text-[16.5px] leading-6 text-ink-700 md:max-w-md md:text-[17px] md:leading-7">
           {t("web.menuSoonText", { name })}
         </p>
         <Link
           href="/restaurants"
-          className="mt-6 inline-block rounded-full bg-cta px-8 py-4 text-[16px] font-extrabold text-white shadow-[0_12px_24px_rgba(216,32,28,.28)] transition-transform hover:-translate-y-0.5 active:scale-95"
+          className="mt-6 inline-block rounded-full bg-cta px-8 py-4 text-[17.5px] font-extrabold text-white shadow-[0_12px_24px_rgba(216,32,28,.28)] transition-transform hover:-translate-y-0.5 active:scale-95"
         >
           {t("customer.browseRestaurants")}
         </Link>
@@ -165,13 +166,13 @@ function AddControl({ item, disabled, line, onAdd, onChange }) {
   if (disabled) {
     return (
       <View className="rounded-xl border border-ink-100 px-4 py-2">
-        <Text className="text-[13px] font-bold text-ink-300">{t("customer.unavailable")}</Text>
+        <Text className="text-[14.5px] font-bold text-ink-300">{t("customer.unavailable")}</Text>
       </View>
     );
   }
   if (line) {
     return (
-      <View className="flex-row items-center rounded-xl border border-brand-600 bg-white">
+      <View className="animate-pop flex-row items-center rounded-xl border border-brand-600 bg-white">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("customer.removeOneName", { name: item.name })}
@@ -181,13 +182,16 @@ function AddControl({ item, disabled, line, onAdd, onChange }) {
         >
           <Ionicons name="remove" size={18} color={RED} />
         </Pressable>
-        <Text className="min-w-[22px] text-center text-[15px] font-extrabold text-ink-900">
+        <Text
+          key={line.quantity}
+          className="min-w-[22px] animate-pop text-center text-[16.5px] font-extrabold text-ink-900"
+        >
           {line.quantity}
         </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("customer.addOneMoreName", { name: item.name })}
-          onPress={() => onChange(line.quantity + 1)}
+          onPress={(e) => onChange(line.quantity + 1, e.currentTarget)}
           hitSlop={6}
           className="px-2.5 py-2 active:opacity-70"
         >
@@ -204,7 +208,7 @@ function AddControl({ item, disabled, line, onAdd, onChange }) {
       className="flex-row items-center rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 active:opacity-80"
     >
       <Ionicons name="add" size={16} color={RED} />
-      <Text className="ml-1 text-[14px] font-extrabold text-brand-600">{t("customer.add")}</Text>
+      <Text className="ml-1 text-[15.5px] font-extrabold text-brand-600">{t("customer.add")}</Text>
     </Pressable>
   );
 }
@@ -220,6 +224,7 @@ function DealCard({ item, line, restaurantOpen, onAdd, onChange, onOpen }) {
       accessibilityRole="button"
       accessibilityLabel={item.name}
       nested
+      dataSet={{ dish: "" }}
       onPress={onOpen}
       disabled={unavailable || !restaurantOpen}
       className={`mr-3 w-[168px] rounded-[20px] bg-white p-2 ${unavailable ? "opacity-60" : "active:opacity-90"}`}
@@ -251,24 +256,24 @@ function DealCard({ item, line, restaurantOpen, onAdd, onChange, onOpen }) {
         )}
         {off > 0 ? (
           <View className="absolute left-0 top-2 rounded-r-md bg-brand-600 px-2 py-0.5">
-            <Text className="text-[11px] font-extrabold text-white">
+            <Text className="text-[12.5px] font-extrabold text-white">
               {t("customer.percentPercentOff", { percent: off })}
             </Text>
           </View>
         ) : null}
       </View>
       <View className="mt-2 flex-row items-center">
-        <Text className="flex-1 text-[14px] font-extrabold text-ink-900" numberOfLines={2}>
+        <Text className="flex-1 text-[15.5px] font-extrabold text-ink-900" numberOfLines={2}>
           {item.name}
         </Text>
         <VegMark veg={item.isVeg} />
       </View>
       <View className="mt-1 flex-row items-baseline">
-        <Text className="text-[15px] font-extrabold text-ink-900">
+        <Text className="text-[16.5px] font-extrabold text-ink-900">
           {formatMoney(item.pricePaise)}
         </Text>
         {off > 0 ? (
-          <Text className="ml-1.5 text-[12px] text-ink-500 line-through">
+          <Text className="ml-1.5 text-[13.5px] text-ink-500 line-through">
             {formatMoney(item.mrpPaise)}
           </Text>
         ) : null}
@@ -297,7 +302,7 @@ function CouponList({ restaurantId }) {
   if (list.length === 0) return null;
   return (
     <View className="px-4">
-      <Text className="mb-2.5 lean text-[20px] font-extrabold text-[#2A0F0A] md:text-[23px]">
+      <Text className="mb-2.5 lean text-[22px] font-extrabold text-[#2A0F0A] md:text-[26px]">
         {t("customer.coupons")}
       </Text>
       {list.map((c) => {
@@ -309,12 +314,12 @@ function CouponList({ restaurantId }) {
           >
             <View className="mr-3 w-[84px] items-center rounded-2xl bg-brand-600 py-2">
               <Text className="text-[10px] font-bold text-white">{t(b.top)}</Text>
-              <Text className="text-[20px] font-black text-white">{b.big}</Text>
+              <Text className="text-[22px] font-black text-white">{b.big}</Text>
               <Text className="text-[10px] font-bold text-white">{t(b.bottom)}</Text>
             </View>
             <View className="flex-1">
-              <Text className="text-[15px] font-extrabold text-ink-900">{c.code}</Text>
-              <Text className="mt-0.5 text-[13px] text-ink-700">{couponText(c, t)}</Text>
+              <Text className="text-[16.5px] font-extrabold text-ink-900">{c.code}</Text>
+              <Text className="mt-0.5 text-[14.5px] text-ink-700">{couponText(c, t)}</Text>
             </View>
           </View>
         );
@@ -342,6 +347,7 @@ function DishRow({ item, restaurantOpen, line, liked, onLike, onAdd, onChange, o
       accessibilityRole="button"
       accessibilityLabel={item.name}
       nested
+      dataSet={{ dish: "" }}
       onPress={onOpen}
       disabled={unavailable || !restaurantOpen}
       className={`group mb-3 flex-row rounded-[22px] bg-white p-2 transition-shadow sm:mb-4 sm:flex-col sm:rounded-[26px] sm:p-3 sm:hover:shadow-xl ${unavailable ? "opacity-60" : "active:opacity-90"}`}
@@ -358,7 +364,7 @@ function DishRow({ item, restaurantOpen, line, liked, onLike, onAdd, onChange, o
         <View>
           <View className="flex-row items-center">
             <VegMark veg={item.isVeg} />
-            <Text className="flex-1 text-[16px] font-extrabold text-ink-900" numberOfLines={2}>
+            <Text className="flex-1 text-[17.5px] font-extrabold text-ink-900" numberOfLines={2}>
               {item.name}
             </Text>
             <Pressable
@@ -380,7 +386,7 @@ function DishRow({ item, restaurantOpen, line, liked, onLike, onAdd, onChange, o
             </Pressable>
           </View>
           {item.description ? (
-            <Text className="mt-0.5 text-[12.5px] leading-[17px] text-ink-700" numberOfLines={2}>
+            <Text className="mt-0.5 text-[14px] leading-5 text-ink-700" numberOfLines={2}>
               {item.description}
             </Text>
           ) : null}
@@ -388,7 +394,7 @@ function DishRow({ item, restaurantOpen, line, liked, onLike, onAdd, onChange, o
           {item.ratingCount > 0 && Number.isFinite(item.rating) ? (
             <View className="mt-1 flex-row items-center">
               <Ionicons name="star" size={12} color="#F5A623" />
-              <Text className="ml-1 text-[12px] font-bold text-ink-900">
+              <Text className="ml-1 text-[13.5px] font-bold text-ink-900">
                 {item.rating.toFixed(1)}{" "}
                 <Text className="font-normal text-ink-700">
                   ({ratingCountLabel(item.ratingCount)})
@@ -399,18 +405,18 @@ function DishRow({ item, restaurantOpen, line, liked, onLike, onAdd, onChange, o
         </View>
         <View className="mt-1.5 flex-row items-center justify-between">
           <View className="flex-1 flex-row flex-wrap items-center pr-2">
-            <Text className="mr-1.5 text-[16px] font-extrabold text-ink-900">
+            <Text className="mr-1.5 text-[17.5px] font-extrabold text-ink-900">
               {hasVariants
                 ? t("customer.fromPrice", { price: formatMoney(from) })
                 : formatMoney(from)}
             </Text>
             {off > 0 ? (
               <>
-                <Text className="mr-1.5 text-[12.5px] text-ink-300 line-through">
+                <Text className="mr-1.5 text-[14px] text-ink-300 line-through">
                   {formatMoney(item.mrpPaise)}
                 </Text>
                 <View className="rounded-full bg-brand-50 px-2 py-0.5">
-                  <Text className="text-[11px] font-extrabold text-brand-600">
+                  <Text className="text-[12.5px] font-extrabold text-brand-600">
                     {t("customer.percentPercentOff", { percent: off })}
                   </Text>
                 </View>
@@ -448,7 +454,7 @@ function ReviewsTab({ restaurantId, rating, ratingCount }) {
           <Text className="text-[34px] font-black text-ink-900">{Number(rating).toFixed(1)}</Text>
           <View className="ml-3">
             <Stars value={Math.round(rating)} />
-            <Text className="mt-0.5 text-[12.5px] text-ink-700">
+            <Text className="mt-0.5 text-[14px] text-ink-700">
               {ratingCount === 1
                 ? t("customer.countRatings2One")
                 : t("customer.countRatings2", { count: ratingCountLabel(ratingCount) })}
@@ -465,16 +471,16 @@ function ReviewsTab({ restaurantId, rating, ratingCount }) {
         list.map((rv) => (
           <View key={rv.id} className="mb-3 rounded-2xl border border-ink-100 bg-white p-3.5">
             <View className="flex-row items-center justify-between">
-              <Text className="text-[14px] font-extrabold text-ink-900">{rv.reviewer}</Text>
+              <Text className="text-[15.5px] font-extrabold text-ink-900">{rv.reviewer}</Text>
               <Stars value={rv.rating} />
             </View>
             {rv.itemName ? (
-              <Text className="mt-0.5 text-[12px] font-semibold text-brand-600">{rv.itemName}</Text>
+              <Text className="mt-0.5 text-[13.5px] font-semibold text-brand-600">{rv.itemName}</Text>
             ) : null}
             {rv.comment ? (
-              <Text className="mt-1.5 text-[13.5px] leading-5 text-ink-700">{rv.comment}</Text>
+              <Text className="mt-1.5 text-[15px] leading-5 text-ink-700">{rv.comment}</Text>
             ) : null}
-            <Text className="mt-1.5 text-[11.5px] text-ink-500">
+            <Text className="mt-1.5 text-[13px] text-ink-500">
               {formatDateTime(rv.createdAt)}
             </Text>
           </View>
@@ -489,19 +495,19 @@ function AboutTab({ r }) {
   return (
     <View className="px-4 pt-4">
       {r.description ? (
-        <Text className="mb-4 text-[14px] leading-6 text-ink-700">{r.description}</Text>
+        <Text className="mb-4 text-[15.5px] leading-6 text-ink-700">{r.description}</Text>
       ) : null}
       <View className="rounded-2xl border border-ink-100 bg-white p-4">
         <View className="flex-row">
           <Ionicons name="location-outline" size={20} color={RED} />
-          <Text className="ml-2.5 flex-1 text-[14px] text-ink-900">
+          <Text className="ml-2.5 flex-1 text-[15.5px] text-ink-900">
             {[r.addressLine, r.city].filter(Boolean).join(", ")}
           </Text>
         </View>
         {r.cuisines?.length ? (
           <View className="mt-3 flex-row">
             <Ionicons name="restaurant-outline" size={20} color={RED} />
-            <Text className="ml-2.5 flex-1 text-[14px] text-ink-900">{r.cuisines.join(", ")}</Text>
+            <Text className="ml-2.5 flex-1 text-[15.5px] text-ink-900">{r.cuisines.join(", ")}</Text>
           </View>
         ) : null}
         {r.phone ? (
@@ -512,7 +518,7 @@ function AboutTab({ r }) {
             className="mt-3 flex-row active:opacity-70"
           >
             <Ionicons name="call-outline" size={20} color={RED} />
-            <Text className="ml-2.5 flex-1 text-[14px] font-semibold text-brand-600">
+            <Text className="ml-2.5 flex-1 text-[15.5px] font-semibold text-brand-600">
               {r.phone}
             </Text>
           </Pressable>
@@ -648,10 +654,13 @@ export default function RestaurantScreen() {
     liked: savedDishes.has(item.id),
     onLike: () => savedDishes.toggle(item.id),
     onOpen: () => setSelected(item),
-    onAdd: () => (isPlain(item) ? addPlain(item) : setSelected(item)),
-    onChange: (q) => {
+    onAdd: (e) => (isPlain(item) ? addPlain(item, e.currentTarget) : setSelected(item)),
+    onChange: (q, plusButton) => {
       const line = plainLine(item);
-      if (line) useCart.getState().setQuantity(line.key, q);
+      if (!line) return;
+      useCart.getState().setQuantity(line.key, q);
+      if (plusButton && quantityOf(line.key) > line.quantity)
+        flyToCart(plusButton, { emoji: foodEmoji(item.name) });
     },
   });
   const hasRating = r.rating !== null && r.rating !== undefined && r.ratingCount > 0;
@@ -681,7 +690,11 @@ export default function RestaurantScreen() {
   const plainLine = (item) =>
     lines.find((l) => l.itemId === item.id && !l.variantId && !(l.addons ?? []).length && !l.note);
 
-  function addPlain(item) {
+  /** How many of a line the cart holds now: it stops at 50. */
+  const quantityOf = (key) =>
+    useCart.getState().lines.find((l) => l.key === key)?.quantity ?? 0;
+
+  function addPlain(item, button) {
     const added = useCart.getState().add(rest, {
       itemId: item.id,
       name: item.name,
@@ -693,7 +706,8 @@ export default function RestaurantScreen() {
       unitPricePaise: item.pricePaise,
     });
     // The cart holds another restaurant: the sheet asks whether to start a new cart.
-    if (!added) setSelected(item);
+    if (added) flyToCart(button, { emoji: foodEmoji(item.name) });
+    else setSelected(item);
   }
 
   function jumpTo(name) {
@@ -713,18 +727,18 @@ export default function RestaurantScreen() {
           badges={
             <>
               {pureVeg ? (
-                <span className="flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[13px] font-extrabold text-green-700">
+                <span className="flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[14.5px] font-extrabold text-green-700">
                   <Ionicons name="leaf" size={14} color="#2E9E4F" /> {t("customer.pureVeg")}
                 </span>
               ) : null}
-              <span className="flex items-center gap-1 rounded-full bg-white/15 px-3 py-1.5 text-[13px] font-extrabold">
+              <span className="flex items-center gap-1 rounded-full bg-white/15 px-3 py-1.5 text-[14.5px] font-extrabold">
                 <Ionicons name="star" size={14} color="#FFC21A" />
                 {hasRating
                   ? `${Number(r.rating).toFixed(1)} ${t("customer.countRatings", { count: ratingCountLabel(r.ratingCount) })}`
                   : t("customer.new2")}
               </span>
               {bestOff > 0 ? (
-                <span className="rounded-full bg-white px-3 py-1.5 text-[13px] font-extrabold text-brand-600">
+                <span className="rounded-full bg-white px-3 py-1.5 text-[14.5px] font-extrabold text-brand-600">
                   {t("customer.upToPercentPercentOff", { percent: bestOff })}
                 </span>
               ) : null}
@@ -759,7 +773,7 @@ export default function RestaurantScreen() {
 
         <View className="px-4">
           {!r.isOpen ? (
-            <Text className="mt-3 rounded-xl bg-red-50 p-2.5 text-[13px] text-red-700">
+            <Text className="mt-3 rounded-xl bg-red-50 p-2.5 text-[14.5px] text-red-700">
               {t("customer.thisRestaurantIsClosedRightNow")}
               {opensText(r, t) ? <Text className="font-extrabold"> {opensText(r, t)}.</Text> : null}
             </Text>
@@ -771,10 +785,10 @@ export default function RestaurantScreen() {
               onPress={openLocationSheet}
               className="mt-3 rounded-xl bg-amber-50 p-2.5 active:opacity-80"
             >
-              <Text className="text-[13px] text-amber-800">
+              <Text className="text-[14.5px] text-amber-800">
                 {t("customer.doesNotDeliverToYou", { distance: distanceText(near.distanceKm) })}
               </Text>
-              <Text className="mt-0.5 text-[13px] font-extrabold text-brand-600">
+              <Text className="mt-0.5 text-[14.5px] font-extrabold text-brand-600">
                 {t("customer.changeDeliveryAddress")}
               </Text>
             </Pressable>
@@ -784,8 +798,8 @@ export default function RestaurantScreen() {
         <div
           className={`lg:grid lg:items-start lg:gap-6 lg:px-4 lg:pt-6 ${
             withCart
-              ? "lg:grid-cols-[216px_minmax(0,1fr)_300px] 2xl:grid-cols-[250px_minmax(0,1fr)_360px]"
-              : "lg:grid-cols-[216px_minmax(0,1fr)] 2xl:grid-cols-[250px_minmax(0,1fr)]"
+              ? "lg:grid-cols-[216px_minmax(0,1fr)_300px] xl:grid-cols-[240px_minmax(0,1fr)_330px] 2xl:grid-cols-[250px_minmax(0,1fr)_360px]"
+              : "lg:grid-cols-[216px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)] 2xl:grid-cols-[250px_minmax(0,1fr)]"
           }`}
         >
           {/* ---- a computer: everything on this page, in one list on the left ---- */}
@@ -801,7 +815,7 @@ export default function RestaurantScreen() {
                     type="button"
                     aria-current={on ? "true" : undefined}
                     onClick={() => setTab(id)}
-                    className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-[15px] font-extrabold transition-colors ${on ? "bg-cta text-white" : "text-ink-900 hover:bg-brand-50"}`}
+                    className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-[16.5px] font-extrabold transition-colors ${on ? "bg-cta text-white" : "text-ink-900 hover:bg-brand-50"}`}
                   >
                     <Ionicons name={TAB_INFO[id].icon} size={19} /> {t(TAB_INFO[id].label)}
                   </button>
@@ -815,7 +829,7 @@ export default function RestaurantScreen() {
                             <button
                               type="button"
                               onClick={() => jumpTo(name)}
-                              className={`flex w-full items-center gap-2.5 rounded-2xl px-3 py-2 text-left text-[14px] font-bold transition-colors hover:bg-brand-50 ${here ? "bg-brand-50 text-brand-600" : "text-ink-700"}`}
+                              className={`flex w-full items-center gap-2.5 rounded-2xl px-3 py-2 text-left text-[15.5px] font-bold transition-colors hover:bg-brand-50 ${here ? "bg-brand-50 text-brand-600" : "text-ink-700"}`}
                             >
                               {art ? (
                                 // eslint-disable-next-line @next/next/no-img-element -- small local picture
@@ -826,7 +840,7 @@ export default function RestaurantScreen() {
                                 </span>
                               )}
                               <span className="min-w-0 flex-1">{t(name)}</span>
-                              <span className="text-[12px] text-ink-500">{list.length}</span>
+                              <span className="text-[13.5px] text-ink-500">{list.length}</span>
                             </button>
                           </li>
                         );
@@ -874,7 +888,7 @@ export default function RestaurantScreen() {
               <View className="pt-4">
                 <CouponList restaurantId={r.id} />
                 <View className="px-4">
-                  <Text className="mb-2.5 lean text-[20px] font-extrabold text-[#2A0F0A] md:text-[23px]">
+                  <Text className="mb-2.5 lean text-[22px] font-extrabold text-[#2A0F0A] md:text-[26px]">
                     {t("customer.dishDeals")}{" "}
                     {dealItems.length > 0 ? (
                       <Text className="font-medium text-ink-500">({dealItems.length})</Text>
@@ -911,7 +925,7 @@ export default function RestaurantScreen() {
                         autoCorrect={false}
                         maxLength={60}
                         accessibilityLabel={t("customer.searchInThisMenu")}
-                        className="ml-2 h-11 flex-1 text-[14px] text-ink-900"
+                        className="ml-2 h-11 flex-1 text-[15.5px] text-ink-900"
                         style={Platform.OS === "web" ? { outlineStyle: "none" } : undefined}
                       />
                       {find ? (
@@ -936,7 +950,7 @@ export default function RestaurantScreen() {
                         }`}
                       >
                         <VegMark veg />
-                        <Text className="text-[13px] font-bold text-ink-900">
+                        <Text className="text-[14.5px] font-bold text-ink-900">
                           {t("customer.veg")}
                         </Text>
                       </Pressable>
@@ -986,7 +1000,7 @@ export default function RestaurantScreen() {
                             </Text>
                           )}
                           <Text
-                            className={`mt-1 text-[12px] font-bold ${on ? "text-brand-600" : "text-ink-900"}`}
+                            className={`mt-1 text-[13.5px] font-bold ${on ? "text-brand-600" : "text-ink-900"}`}
                           >
                             {t(name)}
                             <Text className="font-medium text-ink-500"> {list.length}</Text>
@@ -1013,7 +1027,7 @@ export default function RestaurantScreen() {
                     id={sectionId(DEALS)}
                     className="mb-3 scroll-mt-28 md:scroll-mt-48 lg:scroll-mt-28"
                   >
-                    <Text className="mb-2.5 px-4 lean text-[20px] font-extrabold text-[#2A0F0A] md:text-[23px]">
+                    <Text className="mb-2.5 px-4 lean text-[22px] font-extrabold text-[#2A0F0A] md:text-[26px]">
                       {"\uD83D\uDD25 "}
                       {t("customer.topDeals")}
                     </Text>
@@ -1035,7 +1049,7 @@ export default function RestaurantScreen() {
                     id={sectionId(name)}
                     className="mb-2 scroll-mt-28 px-4 md:scroll-mt-48 lg:scroll-mt-28"
                   >
-                    <Text className="mb-2.5 lean text-[20px] font-extrabold text-[#2A0F0A] md:text-[23px]">
+                    <Text className="mb-2.5 lean text-[22px] font-extrabold text-[#2A0F0A] md:text-[26px]">
                       {t(name)} <Text className="font-medium text-ink-500">({list.length})</Text>
                     </Text>
                     <View className={GRID}>
@@ -1058,7 +1072,7 @@ export default function RestaurantScreen() {
       </ScrollView>
 
       {showCartBar ? (
-        <View className="!fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-2xl px-3 pb-safe lg:hidden">
+        <View className="!fixed inset-x-0 bottom-0 z-30 mx-auto animate-fade w-full max-w-2xl px-3 pb-safe lg:hidden">
           <View
             className="flex-row items-center rounded-full bg-brand-600 py-2.5 pl-4 pr-2.5"
             style={{
@@ -1069,7 +1083,7 @@ export default function RestaurantScreen() {
               elevation: 8,
             }}
           >
-            <View>
+            <View dataSet={{ cart: "" }}>
               <Ionicons name="cart-outline" size={30} color="#fff" />
               <View className="absolute -right-2 -top-2 h-5 min-w-[20px] items-center justify-center rounded-full bg-white px-1">
                 <Text className="text-[11px] font-black text-brand-600">{cartCount}</Text>

@@ -1,6 +1,7 @@
 import { useT } from "@/core/i18n";
 import { Ionicons } from "@/native/icons";
 import { BRAND, BigButton } from "@/core/partner-ui";
+import { Collect, Route } from "@/driver/components/parts";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, Text, View } from "@/native";
 import { formatMoney } from "@/driver/lib/format";
@@ -13,6 +14,8 @@ const REJECT_REASONS = {
   Other: "partner.other",
 };
 
+/** How long the server keeps an offer open; only used to draw how much of that is left. */
+const OFFER_SECONDS = 45;
 const secondsUntil = (iso) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 1000));
 const km = (m) => (m / 1000).toFixed(1);
 
@@ -26,6 +29,41 @@ function useSecondsLeft(expiresAt) {
   return left;
 }
 
+/** The seconds that are left, in a ring that empties. */
+function Countdown({ left }) {
+  const t = useT();
+  const urgent = left <= 10;
+  const round = 2 * Math.PI * 26;
+  return (
+    <div
+      role="timer"
+      aria-label={t("partner.secondsLeft", { seconds: left })}
+      className="relative h-[68px] w-[68px] shrink-0"
+    >
+      <svg viewBox="0 0 60 60" aria-hidden="true" className="h-full w-full -rotate-90">
+        <circle cx="30" cy="30" r="26" fill="none" stroke="#F4E3D2" strokeWidth="6" />
+        <circle
+          cx="30"
+          cy="30"
+          r="26"
+          fill="none"
+          stroke={urgent ? "#DC2626" : BRAND}
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={round}
+          strokeDashoffset={round * (1 - Math.min(1, left / OFFER_SECONDS))}
+          className="transition-[stroke-dashoffset] duration-500 ease-linear"
+        />
+      </svg>
+      <span
+        className={`absolute inset-0 flex items-center justify-center text-[21px] font-extrabold ${urgent ? "text-red-600" : "text-ink-900"}`}
+      >
+        {left}
+      </span>
+    </div>
+  );
+}
+
 /**
  * The "New Order Request" popup. It has no customer details: those appear only after you accept.
  * The countdown is the time the offer stays open on the server.
@@ -34,79 +72,55 @@ export function OfferCard({ offer, busy, onAccept, onReject }) {
   const t = useT();
   const left = useSecondsLeft(offer.expiresAt);
   const [choosing, setChoosing] = useState(false);
-  const urgent = left <= 10;
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={() => {}}>
-      <View className="flex-1 justify-center px-4">
-        <Text className="mb-3 text-center text-[18px] font-extrabold text-white">
-          {t("partner.newOrderRequest")}
-        </Text>
-        <View className="rounded-[28px] bg-white p-5">
-          <View className="flex-row items-center">
-            <View className="mr-3 h-14 w-14 items-center justify-center rounded-2xl bg-brand-50">
-              <Ionicons name="restaurant" size={28} color={BRAND} />
-            </View>
-            <View className="flex-1">
-              <Text className="text-[13px] font-bold text-ink-500">
-                #{offer.order.orderNumber ?? t("partner.newOrder")}
-              </Text>
-              <Text className="text-[17px] font-extrabold text-ink-900" numberOfLines={3}>
-                {offer.restaurant.name}
-              </Text>
-            </View>
-            <View
-              className={`h-14 w-14 items-center justify-center rounded-full border-4 ${urgent ? "border-red-500" : "border-brand-600"}`}
-            >
-              <Text
-                className={`text-[15px] font-extrabold ${urgent ? "text-red-600" : "text-brand-600"}`}
-              >
-                {left}s
-              </Text>
-            </View>
-          </View>
-
-          <View className="mt-4 flex-row items-start">
-            <Ionicons name="location" size={20} color={BRAND} />
-            <Text className="ml-2 flex-1 text-[14px] text-ink-700">
-              {offer.restaurant.addressLine}
-            </Text>
-          </View>
-          <View className="mt-3 flex-row items-center">
-            <Ionicons name="navigate" size={20} color={BRAND} />
-            <Text className="ml-2 flex-1 text-[14px] font-bold text-ink-900">
-              {t("partner.kmToPickup", { km: km(offer.distanceToRestaurantM) })} ·{" "}
-              {t("partner.kmToDrop", { km: km(offer.order.deliveryDistanceM) })}
-            </Text>
-          </View>
-          <View className="mt-3 flex-row items-center">
-            <Ionicons name="cash" size={20} color={BRAND} />
-            <Text className="ml-2 text-[20px] font-extrabold text-ink-900">
+      <View className="flex-1 justify-end px-3 pb-4 md:justify-center md:px-4">
+        <View className="rounded-[28px] bg-white p-5 md:p-7">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="lean text-[24px] font-extrabold leading-tight text-[#2A0F0A] md:text-[29px]">
+                {t("partner.newOrderRequest")}
+              </h2>
+              <p className="text-[14px] text-ink-500">
+                {offer.order.orderNumber ? `#${offer.order.orderNumber}` : t("partner.newOrder")}
+              </p>
+            </div>
+            <Countdown left={left} />
+          </div>
+          <div className="my-4 flex items-center justify-between gap-3 rounded-2xl bg-green-50 px-4 py-3">
+            <p className="text-[16px] font-bold text-ink-900">{t("partner.youEarn")}</p>
+            <p className="text-[32px] font-extrabold leading-tight text-green-700">
               {formatMoney(offer.order.deliveryFeePaise)}
-            </Text>
-            <Text className="ml-2 text-[13px] text-ink-500">{t("customer.deliveryFee")}</Text>
-          </View>
-          {offer.order.collectPaise > 0 ? (
-            <Text className="mt-2 rounded-xl bg-amber-100 px-3 py-2 text-[13px] font-bold text-amber-900">
-              {t("partner.collectCashFromTheCustomer", {
-                collectPaise: formatMoney(offer.order.collectPaise),
-              })}
-            </Text>
-          ) : (
-            <Text className="mt-2 rounded-xl bg-green-100 px-3 py-2 text-[13px] font-bold text-green-800">
-              {t("partner.paidOnlineNoCashToCollect")}
-            </Text>
-          )}
+            </p>
+          </div>
+          <Route
+            stops={[
+              {
+                icon: "storefront-outline",
+                title: offer.restaurant.name,
+                text: `${offer.restaurant.addressLine} · ${t("partner.kmToPickup", { km: km(offer.distanceToRestaurantM) })}`,
+              },
+              {
+                icon: "home-outline",
+                title: t("partner.deliverToCustomer"),
+                text: t("partner.kmToDrop", { km: km(offer.order.deliveryDistanceM) }),
+              },
+            ]}
+          />
+          <div className="mt-4">
+            <Collect paise={offer.order.collectPaise} />
+          </div>
 
           <View className="mt-5" style={{ gap: 10 }}>
             <Pressable
               accessibilityRole="button"
               disabled={busy || left === 0}
               onPress={onAccept}
-              className={`flex-row items-center justify-center rounded-full bg-green-600 py-3.5 active:opacity-80 ${busy || left === 0 ? "opacity-50" : ""}`}
+              className={`flex-row items-center justify-center rounded-full bg-green-700 py-4 active:opacity-80 ${busy || left === 0 ? "opacity-50" : ""}`}
             >
               <Ionicons name="checkmark" size={20} color="#fff" />
-              <Text className="ml-2 text-[16px] font-extrabold text-white">
+              <Text className="ml-2 text-[18px] font-extrabold text-white">
                 {busy ? t("customer.pleaseWait") : t("partner.acceptOrder")}
               </Text>
             </Pressable>
@@ -132,7 +146,7 @@ export function OfferCard({ offer, busy, onAccept, onReject }) {
           accessibilityLabel={t("common.close")}
         />
         <View className="rounded-t-3xl bg-white p-5 pb-8">
-          <Text className="mb-3 text-lg font-extrabold text-ink-900">
+          <Text className="lean mb-3 text-[21px] font-extrabold text-[#2A0F0A]">
             {t("partner.whyAreYouRejecting")}
           </Text>
           {Object.entries(REJECT_REASONS).map(([reason, label]) => (
@@ -142,9 +156,9 @@ export function OfferCard({ offer, busy, onAccept, onReject }) {
                 setChoosing(false);
                 onReject(reason);
               }}
-              className="mb-2 rounded-xl border border-ink-100 p-3 active:bg-red-50"
+              className="mb-2.5 min-h-[52px] justify-center rounded-2xl border border-ink-100 px-4 hover:border-brand-300 active:bg-red-50"
             >
-              <Text className="text-ink-900">{t(label)}</Text>
+              <Text className="text-[16px] font-bold text-ink-900">{t(label)}</Text>
             </Pressable>
           ))}
           <BigButton

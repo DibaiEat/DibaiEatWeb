@@ -8,7 +8,7 @@ export default function NeedRestaurant({ loading }) {
   if (loading) return <Loading />;
   return (
     <div className="mx-auto max-w-xl pt-10">
-      <div className="rounded-2xl border border-line bg-card shadow-sm shadow-black/[0.03]">
+      <div className="rounded-[24px] border border-line bg-card shadow-soft">
         <Empty
           icon="store"
           action={

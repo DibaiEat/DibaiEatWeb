@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { Icon } from "../components/icons.jsx";
 import {
   Badge,
   Button,
@@ -11,6 +12,8 @@ import {
   Modal,
   PageHeader,
   QueryState,
+  Switch,
+  SwitchRow,
   Table,
 } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
@@ -59,19 +62,18 @@ function NewLanguage({ onClose, onDone }) {
           />
         )}
       </Field>
-      <label className="mb-3 flex items-center gap-2 text-sm text-ink">
-        <input
-          type="checkbox"
-          checked={f.rtl}
-          onChange={(e) => setF({ ...f, rtl: e.target.checked })}
-        />
-        Written right-to-left (Arabic, Urdu, Hebrew…)
-      </label>
+      <SwitchRow
+        className="mb-3"
+        title="Written right to left"
+        hint="Arabic, Urdu, Hebrew…"
+        checked={f.rtl}
+        onChange={(rtl) => setF({ ...f, rtl })}
+      />
       <p className="mb-3 text-xs text-faint">
         The language starts switched off. Translate it first, then switch it on so customers can
         pick it.
       </p>
-      <div className="flex justify-end gap-2">
+      <div className="form-actions">
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
@@ -120,13 +122,16 @@ function Editor({ language, onClose, onSaved }) {
   const columns = [
     {
       key: "key",
-      header: "String",
-      render: (s) => <span className="font-mono text-xs text-muted">{s.key}</span>,
+      header: "Text",
+      className: "md:max-w-[220px]",
+      render: (s) => <span className="break-all font-mono text-xs text-muted">{s.key}</span>,
     },
-    { key: "english", header: "English", render: (s) => s.english },
+    { key: "english", header: "English", phone: "foot", render: (s) => s.english },
     {
       key: "value",
       header: language.name,
+      phone: "foot",
+      className: "md:w-1/2",
       render: (s) => (
         <Input
           aria-label={`${language.name} translation of ${s.key}`}
@@ -145,21 +150,21 @@ function Editor({ language, onClose, onSaved }) {
         Keep every {"{{placeholder}}"} exactly as in English; it is replaced with a name, number or
         time in the app. Clear a box to go back to the bundled text.
       </p>
-      <label className="mb-3 flex items-center gap-2 text-sm text-ink">
-        <input
-          type="checkbox"
-          checked={onlyMissing}
-          onChange={(e) => setOnlyMissing(e.target.checked)}
-        />
-        Show only strings without a translation
-      </label>
+      <SwitchRow
+        className="mb-4"
+        title="Only what is not translated yet"
+        checked={onlyMissing}
+        onChange={setOnlyMissing}
+      />
       <QueryState query={strings}>
-        <div className="max-h-[55vh] overflow-y-auto">
+        <div className="mb-3 overflow-hidden rounded-[20px] border border-line p-4 md:p-6">
           <Table columns={columns} rows={rows} empty="Everything is translated" />
         </div>
       </QueryState>
-      <div className="mt-3 flex items-center justify-end gap-2">
-        <span className="text-xs text-muted">{dirty.length} unsaved change(s)</span>
+      <div className="form-actions items-center">
+        <span className="mr-auto text-sm text-muted">
+          {dirty.length === 0 ? "Nothing to save" : `${dirty.length} not saved yet`}
+        </span>
         <Button variant="secondary" onClick={onClose}>
           Close
         </Button>
@@ -200,43 +205,65 @@ export default function Languages() {
           <span className="text-muted" dir={l.rtl ? "rtl" : "ltr"}>
             {l.nativeName}
           </span>
-          <div className="font-mono text-xs text-faint">{l.code}</div>
+          <div className="text-xs text-faint">
+            <span className="font-mono">{l.code}</span>
+            {l.rtl ? " · right to left" : ""}
+          </div>
         </div>
       ),
     },
     {
       key: "progress",
       header: "Translated",
-      render: (l) => `${l.translated} / ${l.total}`,
+      phone: "foot",
+      render: (l) => {
+        const part = l.total ? Math.min(100, Math.round((l.translated / l.total) * 100)) : 0;
+        return (
+          <div className="md:max-w-56">
+            <p className="flex justify-between gap-3 text-[13px]">
+              <b>{part}%</b>
+              <span className="text-muted">
+                {l.translated} of {l.total}
+              </span>
+            </p>
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-bg ring-1 ring-line">
+              <div
+                className={`h-full rounded-full ${part === 100 ? "bg-green-600" : "bg-brand-600"}`}
+                style={{ width: `${part}%` }}
+              />
+            </div>
+          </div>
+        );
+      },
     },
     {
       key: "status",
-      header: "Status",
-      render: (l) => (
-        <span className="flex flex-wrap gap-1">
-          {l.isActive ? <Badge tone="green">On</Badge> : <Badge>Off</Badge>}
-          {l.isDefault ? <Badge tone="brand">Default</Badge> : null}
-          {l.rtl ? <Badge>Right-to-left</Badge> : null}
-        </span>
-      ),
+      header: "Customers can pick it",
+      phone: "side",
+      render: (l) =>
+        l.isDefault ? (
+          <Badge tone="green">Default</Badge>
+        ) : (
+          <Switch
+            label={`${l.name} on`}
+            checked={l.isActive}
+            disabled={change.busy}
+            onChange={(isActive) => change.run(l.code, { isActive })}
+          />
+        ),
     },
     {
       key: "actions",
       header: "",
+      phone: "foot",
       className: "text-right",
       render: (l) => (
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap gap-2 md:justify-end">
           <Button variant="secondary" onClick={() => setEditing(l)}>
             Translate
           </Button>
           {l.isDefault ? null : (
             <>
-              <Button
-                variant="secondary"
-                onClick={() => change.run(l.code, { isActive: !l.isActive })}
-              >
-                {l.isActive ? "Turn off" : "Turn on"}
-              </Button>
               {l.isActive ? (
                 <Button variant="secondary" onClick={() => change.run(l.code, { isDefault: true })}>
                   Make default
@@ -262,7 +289,11 @@ export default function Languages() {
       <PageHeader
         title="Languages"
         subtitle="Customers pick a language in the app. Anything not translated falls back to English."
-        actions={<Button onClick={() => setAdding(true)}>Add language</Button>}
+        actions={
+          <Button onClick={() => setAdding(true)}>
+            <Icon name="plus" className="h-4 w-4" /> Add language
+          </Button>
+        }
       />
       <Card>
         <QueryState query={list}>

@@ -62,6 +62,7 @@ function TabBar({ path }) {
               <li key="cart" className="relative flex-1">
                 <Link
                   href="/cart"
+                  data-cart=""
                   aria-label={count ? t("customer.cartCountItems", { count }) : t("customer.cart")}
                   className="absolute left-1/2 top-[-11px] flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full border-4 border-[#FFC21A] bg-cta text-white shadow-lg shadow-brand-600/30 transition-transform active:scale-90"
                 >
@@ -111,7 +112,7 @@ function TopLink({ link, path }) {
     <Link
       href={link.path}
       aria-current={on ? "page" : undefined}
-      className={`group relative flex h-12 items-center gap-2 rounded-full px-2 text-[14px] font-extrabold transition-colors lg:px-2.5 lg:text-[15px] xl:px-3.5 ${on ? "text-brand-600" : "text-ink-900 hover:text-brand-600"}`}
+      className={`group relative flex h-12 items-center gap-2 rounded-full px-1.5 text-[14px] font-extrabold transition-colors lg:px-2.5 lg:text-[15px] xl:px-3.5 ${on ? "text-brand-600" : "text-ink-900 hover:text-brand-600"}`}
     >
       <Ionicons
         name={on ? link.icon : `${link.icon}-outline`}
@@ -147,7 +148,7 @@ function TopBar({ path }) {
   const [q, setQ] = useState("");
   return (
     <header className="sticky top-0 z-40 hidden rounded-b-[32px] bg-white shadow-[0_10px_30px_rgba(120,40,10,.12)] md:block">
-      <div className="wide flex h-[84px] items-center gap-3 lg:gap-4 xl:gap-6">
+      <div className="wide flex h-[84px] items-center gap-2 lg:gap-4 xl:gap-6">
         <Link
           href="/"
           aria-label={t("customer.goHome")}
@@ -159,16 +160,16 @@ function TopBar({ path }) {
           type="button"
           onClick={openLocationSheet}
           aria-label={`${t("customer.changeDeliveryAddress")}: ${areaLabel}`}
-          className="group flex max-w-[250px] items-center gap-2 rounded-full bg-[#FFF1DC] py-1.5 pl-1.5 pr-3 lg:shrink-0 lg:gap-2.5 lg:pr-4 max-lg:min-w-0 text-left transition-colors hover:bg-[#FFE6BF]"
+          className="group flex max-w-[250px] items-center gap-1.5 rounded-full bg-[#FFF1DC] py-1.5 pl-1.5 pr-2 lg:shrink-0 lg:gap-2.5 lg:pr-4 max-lg:min-w-0 text-left transition-colors hover:bg-[#FFE6BF]"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cta text-white shadow-md shadow-brand-600/30 transition-transform group-hover:-translate-y-0.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cta text-white shadow-md lg:h-10 lg:w-10 shadow-brand-600/30 transition-transform group-hover:-translate-y-0.5">
             <Ionicons name="location" size={20} />
           </span>
           <span className="min-w-0">
             <span className="block truncate text-[11px] font-semibold leading-4 text-ink-700 max-lg:hidden">
               {t("customer.deliverTo")}
             </span>
-            <span className="block truncate text-[14px] font-extrabold leading-5 text-ink-900">
+            <span className="block truncate text-[13.5px] font-extrabold leading-5 lg:text-[14px] text-ink-900">
               {areaLabel} <span className="max-lg:hidden">{pincode}</span>
             </span>
           </span>
@@ -203,7 +204,7 @@ function TopBar({ path }) {
           <Link
             href="/search"
             aria-label={t("tabs.search")}
-            className="flex h-12 w-12 items-center justify-center rounded-full hover:bg-brand-50 min-[1180px]:hidden"
+            className="flex h-12 w-10 items-center justify-center rounded-full hover:bg-brand-50 lg:w-12 min-[1180px]:hidden"
           >
             <Ionicons name="search" size={22} />
           </Link>
@@ -212,6 +213,7 @@ function TopBar({ path }) {
           ))}
           <Link
             href="/cart"
+            data-cart=""
             aria-label={count ? t("customer.cartCountItems", { count }) : t("customer.cart")}
             className="relative ml-1 flex h-12 w-12 lg:ml-2 items-center justify-center rounded-full bg-[#FFC21A] text-[#2A0F0A] shadow-md shadow-[#FFC21A]/40 transition-transform hover:scale-110 active:scale-90"
           >
