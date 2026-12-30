@@ -69,3 +69,9 @@ order and under Earnings; managers do not.
 The access token stays in the page's memory. The refresh token is an httpOnly, SameSite=Strict cookie, one per
 part of the site, so scripts can never read it. The server checks the role on every call; what a page hides is
 only for convenience.
+
+Customers sign up with an email and a password while `CUSTOMER_SIGN_IN` is `password` (the default). Nobody
+checks that the address is theirs, so the account is marked `email_unproven`: it gets no order mails, and its
+password and sessions end as soon as the owner of the address signs in with a code or the account gets a staff
+role. Set `CUSTOMER_SIGN_IN=code` and redeploy when Brevo sends mail: customers then sign in with a code again,
+with the same accounts and orders.

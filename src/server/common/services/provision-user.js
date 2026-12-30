@@ -1,4 +1,5 @@
 import { AppError } from "../errors/app-error.js";
+import { secureBeforeRole } from "./unproven-email.js";
 
 // Which existing roles may be moved to the requested role. Never touches super_admin accounts,
 // and a driver can't silently become restaurant staff (or the other way round).
@@ -10,7 +11,8 @@ const UPGRADABLE_FROM = {
 
 /**
  * Finds or creates a passwordless account and makes sure its role is `role` (or, for restaurant
- * staff, an equal/higher staff role). No email is sent: the person signs in via email OTP.
+ * staff, an equal/higher staff role). No email is sent: the person signs in via email OTP. A password
+ * that somebody chose without proving the address stops working first.
  * @param {import("@supabase/supabase-js").SupabaseClient} admin
  * @param {string} email normalized (lowercase) email
  * @param {"vendor_owner" | "store_manager" | "driver"} role
@@ -44,8 +46,9 @@ export async function provisionStaffUser(admin, email, role) {
   if (current !== finalRole) {
     const { data: u, error: getError } = await admin.auth.admin.getUserById(existing.id);
     if (getError || !u?.user) throw new AppError(502, "upstream_error", "Could not load the user");
+    const user = await secureBeforeRole(admin, u.user);
     const { error } = await admin.auth.admin.updateUserById(existing.id, {
-      app_metadata: { ...u.user.app_metadata, role: finalRole },
+      app_metadata: { ...user.app_metadata, role: finalRole },
     });
     if (error) throw new AppError(502, "upstream_error", "Could not update the user");
   }

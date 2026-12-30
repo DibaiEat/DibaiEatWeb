@@ -1,3 +1,4 @@
+import { isUnproven } from "../../common/services/unproven-email.js";
 import { hasOrderMail, orderMail } from "./templates.js";
 
 /** Mails kept back for sign-in codes: without them nobody could sign in for the rest of the day. */
@@ -24,6 +25,7 @@ export function createOrderMails({ admin, mailer, siteUrl, log }) {
     const { data } = await admin.auth.admin.getUserById(row.user_id);
     const email = data?.user?.email;
     if (!email || email.endsWith("@deleted.invalid")) return; // signed in with a number, or gone
+    if (isUnproven(data.user)) return; // perhaps a stranger's address: no bill and no home address there
 
     const path = row.target_app === "vendor" ? `/vendor/order/${order.id}` : `/order/${order.id}`;
     const link = siteUrl ? new URL(path, siteUrl).href : undefined;

@@ -3,6 +3,8 @@ import { AppError, forbidden } from "../../common/errors/app-error.js";
 import { codeMail } from "../mail/templates.js";
 import { GoogleUnavailable } from "../../infra/google/id-token.js";
 import { roleFromAppMetadata } from "../../common/middleware/authenticate.js";
+import { UNPROVEN, isUnproven, takeOver } from "../../common/services/unproven-email.js";
+import { isEasyPassword } from "./auth.schemas.js";
 
 /** Supabase keeps numbers without the plus sign. */
 const withPlus = (phone) => (phone.startsWith("+") ? phone : `+${phone}`);
@@ -21,6 +23,14 @@ const mailUnavailable = () =>
   );
 const invalidCode = () => new AppError(401, "invalid_credentials", "Invalid or expired code");
 
+const passwordsOff = () => forbidden("Please sign in with a code to your email");
+const weakPassword = () =>
+  new AppError(
+    400,
+    "weak_password",
+    "This password is too easy to guess. Please choose another one.",
+  );
+
 /** True when Supabase itself failed (unreachable or 5xx): it says nothing about the credentials. */
 const isOutage = (error) => error?.name === "AuthRetryableFetchError" || error?.status >= 500;
 const authUnavailable = () =>
@@ -31,13 +41,14 @@ const authUnavailable = () =>
   );
 
 /**
- * Passwordless auth (email OTP + Google) proxied through our API so we control rate limits,
+ * Sign-in (email code, Google, password) proxied through our API so we control rate limits,
  * per-app role checks and audit. Apps never talk to Supabase Auth directly for sign-in.
  *
  * Codes are emailed by our own `mailer` (Brevo) only. Supabase makes and checks them but never writes to
  * anybody: when our mailer fails the person is told so.
  * `verifyGoogle` checks Google's ID tokens here, so Google need not be set up in Supabase.
  * `phoneSignIn` tells whether Supabase can send codes by SMS right now.
+ * `customerPasswords` lets customers sign up and sign in with an email and a password.
  *
  * @param {{
  *   admin: import("@supabase/supabase-js").SupabaseClient,
@@ -51,6 +62,7 @@ export function createAuthService({
   phoneSignIn = async () => false,
   mailer = null,
   verifyGoogle = null,
+  customerPasswords = false,
 }) {
   /** Ensures the account's role may use this app; otherwise kills the fresh session. */
   async function toSession(app, session, user) {
@@ -73,6 +85,24 @@ export function createAuthService({
   }
 
   /**
+   * The session of somebody who just proved that the email address is theirs (a code, or Google). If the
+   * account was opened with a password by somebody who did not prove it, that password and every other
+   * session end now, before this person puts an address or money into the account.
+   */
+  async function toProvenSession(app, session, user) {
+    if (!isUnproven(user)) return toSession(app, session, user);
+    const { error } = await admin.auth.admin.updateUserById(user.id, takeOver(user));
+    const { error: signOutError } = error
+      ? { error }
+      : await admin.auth.admin.signOut(session.access_token, "others");
+    if (signOutError) {
+      await admin.auth.admin.signOut(session.access_token, "local").catch(() => {});
+      throw authUnavailable();
+    }
+    return toSession(app, session, user);
+  }
+
+  /**
    * A real Supabase session for an address that was just proven in another way. Supabase makes a one-time
    * code (and the account, for somebody new) and we hand it straight back; nobody else ever sees it.
    */
@@ -88,7 +118,7 @@ export function createAuthService({
     const { data, error } = await getAuthClient().auth.verifyOtp({ email, token, type: "email" });
     if (isOutage(error)) throw authUnavailable();
     if (error || !data?.session || !data?.user) throw refused();
-    return toSession(app, data.session, data.user);
+    return toProvenSession(app, data.session, data.user);
   }
 
   /**
@@ -193,11 +223,41 @@ export function createAuthService({
       const { data, error } = await getAuthClient().auth.verifyOtp({ email, token, type: "email" });
       if (isOutage(error)) throw authUnavailable();
       if (error || !data?.session || !data?.user) throw invalidCode();
-      return toSession(app, data.session, data.user);
+      return toProvenSession(app, data.session, data.user);
     },
 
-    /** Admin web app only. The same answer for a wrong password and an unknown email. */
+    /**
+     * A new customer account with a password. An address that already has an account is refused, never
+     * given a new password: whoever types it here has not shown that it is theirs.
+     */
+    async signUpWithPassword({ email, password, app }, log) {
+      if (!customerPasswords) throw passwordsOff();
+      if (isEasyPassword(password, email)) throw weakPassword();
+      const { error } = await admin.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true, // Supabase refuses the password otherwise; UNPROVEN says how it really is
+        app_metadata: { [UNPROVEN]: true },
+      });
+      if (isOutage(error)) throw authUnavailable();
+      if (error?.code === "weak_password") throw weakPassword();
+      if (error?.code === "email_exists" || error?.code === "user_already_exists") {
+        throw new AppError(
+          409,
+          "email_taken",
+          "This email already has an account. Please sign in.",
+        );
+      }
+      if (error) {
+        log?.error({ status: error.status, code: error.code }, "could not create the account");
+        throw authUnavailable();
+      }
+      return this.signInWithPassword({ email, password, app });
+    },
+
+    /** The same answer for a wrong password and an unknown email. */
     async signInWithPassword({ email, password, app }) {
+      if (app === "customer" && !customerPasswords) throw passwordsOff();
       const { data, error } = await getAuthClient().auth.signInWithPassword({ email, password });
       if (isOutage(error)) throw authUnavailable();
       if (error || !data?.session || !data?.user) {

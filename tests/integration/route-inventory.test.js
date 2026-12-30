@@ -32,7 +32,11 @@ const PUBLIC = new Map([
   ["POST /v1/auth/otp/verify", "finishes a sign-in; locks out after 5 wrong codes per email"],
   [
     "POST /v1/auth/password",
-    "admin website only; 5 wrong passwords per email lock it for 15 minutes; one generic error",
+    "admin website, and customers while CUSTOMER_SIGN_IN is password; 5 wrong passwords per email lock it for 15 minutes; one generic error",
+  ],
+  [
+    "POST /v1/auth/sign-up",
+    "opens a customer account whose address counts as unproven; rate-limited per IP and per email",
   ],
   ["POST /v1/auth/google", "Google sign-in; the server verifies the ID token"],
   [

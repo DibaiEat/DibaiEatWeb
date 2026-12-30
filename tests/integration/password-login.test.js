@@ -41,10 +41,10 @@ describe("admin sign-in with email + password", () => {
     expect(cookie).toContain("SameSite=Strict");
   });
 
-  it("is for the admin app only: mobile apps stay passwordless", async () => {
+  it("is not for restaurants and drivers: they stay passwordless", async () => {
     const authClient = authClientFor("customer");
     const { app } = buildTestApp({ authClient });
-    for (const appName of ["customer", "vendor", "driver"]) {
+    for (const appName of ["vendor", "driver"]) {
       expect((await login(app, { app: appName })).status).toBe(400);
     }
     expect(authClient.auth.signInWithPassword).not.toHaveBeenCalled();

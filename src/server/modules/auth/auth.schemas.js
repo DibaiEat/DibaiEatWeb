@@ -31,14 +31,40 @@ export const verifyOtpSchema = z
   .superRefine(emailOrPhone);
 
 /**
- * Email + password sign-in exists ONLY for the admin web app (people at a desk). The mobile apps stay
- * passwordless. The password is never trimmed, logged or returned.
+ * Email + password sign-in: the admin website, and customers while CUSTOMER_SIGN_IN is `password`.
+ * Restaurants and drivers stay passwordless. The password is never trimmed, logged or returned.
  */
 export const passwordLoginSchema = z.strictObject({
   email,
-  app: z.literal("admin"),
+  app: z.enum(["admin", "customer"]),
   password: z.string().min(1).max(200),
 });
+
+/** What people try first when they guess. */
+const COMMON =
+  /^(.)\1+$|^(password|passw0rd|qwerty|abcd|abc|india|welcome|admin|iloveyou)[\d@!#._-]*$/i;
+const DIGITS_IN_ORDER = "01234567890123456789";
+/** @param {string} password @param {string} address the email of the account */
+export const isEasyPassword = (password, address) => {
+  const name = address.split("@")[0];
+  return (
+    COMMON.test(password) ||
+    DIGITS_IN_ORDER.includes(password) ||
+    [...DIGITS_IN_ORDER].reverse().join("").includes(password) ||
+    password.toLowerCase() === address ||
+    password.toLowerCase().replace(/[\d@!#._-]+$/, "") === name.replace(/[\d@!#._-]+$/, "")
+  );
+};
+
+/** Customers only: every other account is made for a person by an admin. */
+export const signUpSchema = z
+  .strictObject({ email, app: z.literal("customer"), password: z.string().min(8).max(72) })
+  .superRefine((value, ctx) => {
+    // the password store reads 72 bytes and no more
+    if (Buffer.byteLength(value.password) > 72) {
+      ctx.addIssue({ code: "custom", path: ["password"], message: "Too long" });
+    }
+  });
 
 /** Customers only: restaurants, drivers and admins sign in with the email they were given access for. */
 export const googleSignInSchema = z.strictObject({

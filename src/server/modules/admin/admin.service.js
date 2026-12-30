@@ -1,5 +1,6 @@
 import { AppError, badRequest, notFound } from "../../common/errors/app-error.js";
 import { roleFromAppMetadata } from "../../common/middleware/authenticate.js";
+import { secureBeforeRole } from "../../common/services/unproven-email.js";
 import { recordAudit } from "./audit.js";
 
 // ~100 years: Supabase has no permanent ban, this is the documented way to block an account.
@@ -31,8 +32,9 @@ export function createAdminService({ admin }) {
         metadata: { from: previous, to: role },
       });
 
+      const user = role === "customer" ? target : await secureBeforeRole(admin, target);
       const { error } = await admin.auth.admin.updateUserById(targetId, {
-        app_metadata: { ...target.app_metadata, role },
+        app_metadata: { ...user.app_metadata, role },
       });
       if (error) throw new AppError(502, "upstream_error", "Could not update the user");
       return { id: targetId, role };

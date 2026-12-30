@@ -8,7 +8,7 @@ without a token, or if any `/v1/admin` route answers a non-admin.
 own restaurant, a customer only their own orders, a driver only their own deliveries) are enforced
 inside each handler and by Postgres row-level security.
 
-163 routes.
+164 routes.
 
 ## Public routes
 
@@ -20,7 +20,8 @@ inside each handler and by Postgres row-level security.
 | `GET /v1/i18n/languages/:code` | UI text for one language (no user data), cached, rate-limited |
 | `POST /v1/auth/otp/request` | starts a sign-in; same answer for every email; rate-limited per IP and per email |
 | `POST /v1/auth/otp/verify` | finishes a sign-in; locks out after 5 wrong codes per email |
-| `POST /v1/auth/password` | admin website only; 5 wrong passwords per email lock it for 15 minutes; one generic error |
+| `POST /v1/auth/password` | admin website, and customers while CUSTOMER_SIGN_IN is password; 5 wrong passwords per email lock it for 15 minutes; one generic error |
+| `POST /v1/auth/sign-up` | opens a customer account whose address counts as unproven; rate-limited per IP and per email |
 | `POST /v1/auth/google` | Google sign-in; the server verifies the ID token |
 | `POST /v1/auth/refresh` | needs a valid refresh token (body for phones, httpOnly cookie + Origin check on the web) |
 | `POST /v1/webhooks/razorpay` | only accepted with a valid Razorpay HMAC signature over the raw body |
@@ -102,6 +103,7 @@ inside each handler and by Postgres row-level security.
 | POST | `/v1/auth/otp/verify` | public |
 | POST | `/v1/auth/password` | public |
 | POST | `/v1/auth/refresh` | public |
+| POST | `/v1/auth/sign-up` | public |
 | GET | `/v1/banners` | signed in |
 | GET | `/v1/categories` | signed in |
 | GET | `/v1/chat` | signed in |

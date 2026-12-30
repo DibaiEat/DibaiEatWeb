@@ -46,6 +46,24 @@ export function createAuthStore({ appId, client, queryClient, onSignOut }) {
         );
       },
 
+      async signInWithPassword(email, password) {
+        await start(
+          await publicRequest("/v1/auth/password", {
+            method: "POST",
+            body: { email, password, app: appId },
+          }),
+        );
+      },
+
+      async signUp(email, password) {
+        await start(
+          await publicRequest("/v1/auth/sign-up", {
+            method: "POST",
+            body: { email, password, app: appId },
+          }),
+        );
+      },
+
       async signInWithGoogle(idToken, nonce) {
         await start(
           await publicRequest("/v1/auth/google", {

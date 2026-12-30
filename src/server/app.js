@@ -278,7 +278,15 @@ export function createApp({
       "Brevo is OFF (BREVO_API_KEY is not set): no sign-in codes and no order mails are sent",
     );
   }
-  const auth = createAuthService({ ...supabase, devOtp, phoneSignIn, mailer, verifyGoogle });
+  const customerPasswords = env.CUSTOMER_SIGN_IN !== "code";
+  const auth = createAuthService({
+    ...supabase,
+    devOtp,
+    phoneSignIn,
+    mailer,
+    verifyGoogle,
+    customerPasswords,
+  });
   const users = createUsersService(supabase);
   const admins = createAdminService(supabase);
   const restaurants = createRestaurantsService(services);
@@ -362,6 +370,7 @@ export function createApp({
     payments,
     nutrition,
     phoneSignIn,
+    customerPasswords,
   };
   app.locals.guest = guest; // server-rendered pages (titles, sitemap) use it directly
   app.use("/v1/public", createPublicRouter(guest));

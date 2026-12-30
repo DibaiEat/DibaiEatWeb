@@ -15,6 +15,7 @@ import {
   passwordLoginSchema,
   refreshSchema,
   requestOtpSchema,
+  signUpSchema,
   verifyOtpSchema,
 } from "./auth.schemas.js";
 
@@ -88,6 +89,17 @@ export function createAuthRouter({
     }),
     async (req, res) => {
       sendSession(req, res, await auth.signInWithPassword(req.body));
+    },
+  );
+
+  // Creates a customer account. No mail is sent, so the address stays unproven (see unproven-email.js).
+  router.post(
+    "/sign-up",
+    strictLimiter(30),
+    validate("body", signUpSchema),
+    keyedLimiter({ max: 5, key: (req) => `sign-up:${req.body.email}` }),
+    async (req, res) => {
+      sendSession(req, res, await auth.signUpWithPassword(req.body, req.log));
     },
   );
 

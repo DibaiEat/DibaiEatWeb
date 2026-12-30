@@ -12,10 +12,10 @@ import { Button, TextField, errorText } from "@/core/ui";
 import { Ionicons } from "@/native/icons";
 
 const MOBILE = /^\+91[6-9]\d{9}$/;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Leaves the sign-in pages as soon as somebody is signed in. */
-function useMoveOn(useAuth) {
+export function useMoveOn(useAuth) {
   const { next } = useLocalSearchParams();
   const signedIn = useAuth((s) => s.status === "signedIn");
   useEffect(() => {
@@ -24,15 +24,11 @@ function useMoveOn(useAuth) {
   return next ? { next: safeNext(next) } : {};
 }
 
-/** Mobile number or email: shown only where codes can be sent by SMS. */
-function MethodSwitch({ value, onChange }) {
-  const t = useT();
+/** Two choices side by side. `options`: [id, label] pairs. */
+export function TwoWaySwitch({ value, onChange, options }) {
   return (
     <View className="mb-5 flex-row rounded-2xl bg-ink-100 p-1">
-      {[
-        ["phone", t("web.mobile")],
-        ["email", t("auth.email")],
-      ].map(([id, label]) => (
+      {options.map(([id, label]) => (
         <Pressable
           key={id}
           accessibilityRole="button"
@@ -59,7 +55,7 @@ const sendError = (t, e) => {
 };
 
 /** Small "language" switch shown on the sign-in screen (only when more than one is available). */
-function LanguageSwitch({ languagePath }) {
+export function LanguageSwitch({ languagePath = "/language" }) {
   const languages = useI18n((s) => s.languages);
   const code = useI18n((s) => s.code);
   if (!languagePath || languages.length < 2) return null;
@@ -136,8 +132,12 @@ export function LoginScreen({
         </View>
 
         {phoneSignIn ? (
-          <MethodSwitch
+          <TwoWaySwitch
             value={method}
+            options={[
+              ["phone", t("web.mobile")],
+              ["email", t("auth.email")],
+            ]}
             onChange={(id) => {
               setChosen(id);
               setError(null);

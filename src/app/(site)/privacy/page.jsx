@@ -18,8 +18,12 @@ export default function Privacy() {
       <h2>What we keep, and why</h2>
       <ul>
         <li>
-          <strong>Email address:</strong> to sign you in with a one-time code and send service
-          messages. Until you delete your account.
+          <strong>Email address:</strong> to sign you in and send service messages. Until you delete
+          your account.
+        </li>
+        <li>
+          <strong>Password, if you set one:</strong> stored only in scrambled form, so nobody can
+          read it, not even us. Until you delete your account.
         </li>
         <li>
           <strong>Name and phone number:</strong> so the restaurant and the delivery partner can
@@ -93,9 +97,9 @@ export default function Privacy() {
       <p>DEat is not for people under 18, and we do not knowingly collect their data.</p>
       <h2>Security</h2>
       <p>
-        Connections use HTTPS, sign-in uses one-time codes instead of passwords, and access to data
-        is limited by role. No system is perfectly secure; if a breach affects your data we will
-        tell you and the authorities as the law requires.
+        Connections use HTTPS, passwords are never stored in readable form, and access to data is
+        limited by role. No system is perfectly secure; if a breach affects your data we will tell
+        you and the authorities as the law requires.
       </p>
       <h2>Contact</h2>
       <Contact />

@@ -46,6 +46,11 @@ const schema = z.object({
     .trim()
     .regex(/^[\w-]+\.apps\.googleusercontent\.com$/, "must end in .apps.googleusercontent.com")
     .optional(),
+  /**
+   * How customers sign in: `password` (they sign up with an email and a password, no mail needed) or
+   * `code` (a code by email, which also proves the address). Use `code` as soon as Brevo sends mail.
+   */
+  CUSTOMER_SIGN_IN: z.preprocess(pasted, z.enum(["password", "code"]).default("password")),
   // Mail (sign-in codes, order news) through Brevo: optional, on as soon as the key and the sender are set.
   // Server-only secret. Without them no code and no order mail is sent.
   BREVO_API_KEY: z.preprocess(pasted, z.string().min(20).optional()),
