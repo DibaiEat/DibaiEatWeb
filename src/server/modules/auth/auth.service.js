@@ -48,7 +48,7 @@ const authUnavailable = () =>
  * anybody: when our mailer fails the person is told so.
  * `verifyGoogle` checks Google's ID tokens here, so Google need not be set up in Supabase.
  * `phoneSignIn` tells whether Supabase can send codes by SMS right now.
- * `customerPasswords` lets customers sign up and sign in with an email and a password.
+ * `passwordSignIn`: every site takes an email and a password, and people can sign up with them.
  *
  * @param {{
  *   admin: import("@supabase/supabase-js").SupabaseClient,
@@ -62,7 +62,7 @@ export function createAuthService({
   phoneSignIn = async () => false,
   mailer = null,
   verifyGoogle = null,
-  customerPasswords = false,
+  passwordSignIn = false,
 }) {
   /** Ensures the account's role may use this app; otherwise kills the fresh session. */
   async function toSession(app, session, user) {
@@ -227,11 +227,11 @@ export function createAuthService({
     },
 
     /**
-     * A new customer account with a password. An address that already has an account is refused, never
+     * A new plain account with a password. An address that already has an account is refused, never
      * given a new password: whoever types it here has not shown that it is theirs.
      */
     async signUpWithPassword({ email, password, app }, log) {
-      if (!customerPasswords) throw passwordsOff();
+      if (!passwordSignIn) throw passwordsOff();
       if (isEasyPassword(password, email)) throw weakPassword();
       const { error } = await admin.auth.admin.createUser({
         email,
@@ -257,7 +257,7 @@ export function createAuthService({
 
     /** The same answer for a wrong password and an unknown email. */
     async signInWithPassword({ email, password, app }) {
-      if (app === "customer" && !customerPasswords) throw passwordsOff();
+      if (app !== "admin" && !passwordSignIn) throw passwordsOff();
       const { data, error } = await getAuthClient().auth.signInWithPassword({ email, password });
       if (isOutage(error)) throw authUnavailable();
       if (error || !data?.session || !data?.user) {

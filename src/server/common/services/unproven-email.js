@@ -20,7 +20,8 @@ export const takeOver = (user) => ({
 
 /**
  * Before an account gets a staff role: without this, a stranger who signed up with somebody else's
- * address would be let into the restaurant, driver or admin pages. The person signs in with a code.
+ * address would be let into the restaurant, driver or admin pages. The person
+ * then signs in with a code, or with a password that the super admin makes.
  * @param {import("@supabase/supabase-js").SupabaseClient} admin
  * @returns the user, with up-to-date `app_metadata`
  */

@@ -1,6 +1,12 @@
 import { Router } from "express";
+import { strictLimiter } from "../../common/middleware/rate-limit.js";
 import { validate } from "../../common/middleware/validate.js";
-import { setRoleSchema, setStatusSchema, userIdParamsSchema } from "./admin.schemas.js";
+import {
+  noBodySchema,
+  setRoleSchema,
+  setStatusSchema,
+  userIdParamsSchema,
+} from "./admin.schemas.js";
 
 /**
  * Mounted behind requireAuth + requireRole("super_admin") in app.js.
@@ -24,6 +30,16 @@ export function createAdminRouter({ admins }) {
     validate("body", setStatusSchema),
     async (req, res) => {
       res.json(await admins.setActive(req.auth.id, req.params.id, req.body.active));
+    },
+  );
+
+  router.post(
+    "/users/:id/password",
+    strictLimiter(60),
+    validate("params", userIdParamsSchema),
+    validate("body", noBodySchema),
+    async (req, res) => {
+      res.json(await admins.makePassword(req.auth.id, req.params.id));
     },
   );
 

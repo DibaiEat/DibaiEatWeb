@@ -31,12 +31,11 @@ export const verifyOtpSchema = z
   .superRefine(emailOrPhone);
 
 /**
- * Email + password sign-in: the admin website, and customers while CUSTOMER_SIGN_IN is `password`.
- * Restaurants and drivers stay passwordless. The password is never trimmed, logged or returned.
+ * Email + password sign-in: always on the admin website, elsewhere while SIGN_IN_WITH is `password`. The password is never trimmed, logged or returned.
  */
 export const passwordLoginSchema = z.strictObject({
   email,
-  app: z.enum(["admin", "customer"]),
+  app,
   password: z.string().min(1).max(200),
 });
 
@@ -56,9 +55,12 @@ export const isEasyPassword = (password, address) => {
   );
 };
 
-/** Customers only: every other account is made for a person by an admin. */
+/**
+ * A plain account: to order food, or on the restaurant site to apply with a restaurant. Drivers and staff
+ * are added by an admin.
+ */
 export const signUpSchema = z
-  .strictObject({ email, app: z.literal("customer"), password: z.string().min(8).max(72) })
+  .strictObject({ email, app: z.enum(["customer", "vendor"]), password: z.string().min(8).max(72) })
   .superRefine((value, ctx) => {
     // the password store reads 72 bytes and no more
     if (Buffer.byteLength(value.password) > 72) {

@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Icon } from "../components/icons.jsx";
+import { PasswordModal } from "../components/PasswordModal.jsx";
 import { MapView } from "../components/Map.jsx";
 import {
   Badge,
@@ -130,7 +131,7 @@ function EditVehicle({ driver, onClose, onDone }) {
   );
 }
 
-function NewDriver({ onClose, onDone }) {
+function NewDriver({ onClose, onDone, onCreated }) {
   const [f, setF] = useState({ email: "", fullName: "", vehicleType: "bike", vehicleNumber: "" });
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
   const create = useAction(
@@ -142,16 +143,18 @@ function NewDriver({ onClose, onDone }) {
         ...(f.vehicleNumber.trim() ? { vehicleNumber: f.vehicleNumber.trim() } : {}),
       }),
     {
-      onDone: () => {
+      onDone: (made) => {
         onDone();
         onClose();
+        onCreated({ userId: made.userId, name: f.fullName.trim() || f.email.trim() });
       },
     },
   );
   return (
     <Modal title="New rider" onClose={onClose}>
       <p className="mb-3 text-sm text-muted">
-        They sign in to the Delivery app with an email code. The account is approved immediately.
+        They sign in with their email. You make their password in the next step. The account is
+        approved immediately.
       </p>
       <Field label="Email">
         {(id) => <Input id={id} type="email" value={f.email} onChange={set("email")} />}
@@ -192,6 +195,7 @@ export default function Drivers() {
   const [creating, setCreating] = useState(false);
   const [cashFrom, setCashFrom] = useState(null);
   const [vehicleOf, setVehicleOf] = useState(null);
+  const [passwordOf, setPasswordOf] = useState(null);
   const list = useQuery({
     queryKey: ["drivers"],
     queryFn: () => api.get("/v1/admin/drivers"),
@@ -239,7 +243,9 @@ export default function Drivers() {
             <Badge tone={statusTone(d.status)}>{d.status}</Badge>
           </span>
         ) : d.activeOrder ? (
-          <Badge tone="brand">On #{d.activeOrder.orderNumber}</Badge>
+          <span className="whitespace-nowrap">
+            <Badge tone="brand">On #{d.activeOrder.orderNumber}</Badge>
+          </span>
         ) : d.isOnline ? (
           <Badge tone="green">Online, free</Badge>
         ) : (
@@ -286,12 +292,15 @@ export default function Drivers() {
       phone: "foot",
       className: "text-right",
       render: (d) => (
-        <div className="flex flex-wrap gap-2 md:justify-end xl:flex-nowrap">
+        <div className="flex flex-wrap gap-2 md:min-w-[210px] md:justify-end 2xl:flex-nowrap">
           {d.cashInHandPaise > 0 ? (
             <Button onClick={() => setCashFrom(d)}>Receive cash</Button>
           ) : null}
           <Button variant="secondary" onClick={() => setVehicleOf(d)}>
             Vehicle
+          </Button>
+          <Button variant="secondary" onClick={() => setPasswordOf(d)}>
+            Password
           </Button>
           {d.status === "suspended" ? (
             <Button loading={setStatus.busy} onClick={() => setStatus.run(d.userId, "approved")}>
@@ -372,7 +381,17 @@ export default function Drivers() {
       {vehicleOf ? (
         <EditVehicle driver={vehicleOf} onClose={() => setVehicleOf(null)} onDone={refresh} />
       ) : null}
-      {creating ? <NewDriver onClose={() => setCreating(false)} onDone={refresh} /> : null}
+      {passwordOf ? (
+        <PasswordModal
+          userId={passwordOf.userId}
+          name={passwordOf.name ?? "rider"}
+          where="dibaieat.com/driver"
+          onClose={() => setPasswordOf(null)}
+        />
+      ) : null}
+      {creating ? (
+        <NewDriver onClose={() => setCreating(false)} onDone={refresh} onCreated={setPasswordOf} />
+      ) : null}
     </>
   );
 }

@@ -10,8 +10,11 @@ import { Ionicons } from "@/native/icons";
 const SHORTEST = 8;
 const LONGEST = 72; // bytes; the server says the same
 
-/** Customers sign in, or open an account, with an email and a password: no mail is needed for it. */
-export function PasswordLogin({ useAuth, title, subtitle, extra }) {
+/**
+ * Sign in with an email and a password: no mail is needed for it. `mayJoin`: people can open an account
+ * themselves. `note`: what to say below the sign-in button.
+ */
+export function PasswordLogin({ useAuth, title, subtitle, note, mayJoin = false, extra }) {
   const t = useT();
   useMoveOn(useAuth);
   const signIn = useAuth((s) => s.signInWithPassword);
@@ -66,17 +69,19 @@ export function PasswordLogin({ useAuth, title, subtitle, extra }) {
           </View>
           <Text className="mt-2 text-center text-base text-ink-700 lg:text-[17px]">{subtitle}</Text>
         </View>
-        <TwoWaySwitch
-          value={mode}
-          options={[
-            ["signIn", t("auth.signIn")],
-            ["signUp", t("auth.createAccount")],
-          ]}
-          onChange={(id) => {
-            setMode(id);
-            setErrors({});
-          }}
-        />
+        {mayJoin ? (
+          <TwoWaySwitch
+            value={mode}
+            options={[
+              ["signIn", t("auth.signIn")],
+              ["signUp", t("auth.createAccount")],
+            ]}
+            onChange={(id) => {
+              setMode(id);
+              setErrors({});
+            }}
+          />
+        ) : null}
         <TextField
           icon="mail-outline"
           label={t("auth.email")}
@@ -130,7 +135,7 @@ export function PasswordLogin({ useAuth, title, subtitle, extra }) {
         />
         {extra}
         <Text className="mt-4 text-center text-[13px] text-ink-500">
-          {t(isNew ? "auth.keepPassword" : "auth.codesPaused")}
+          {isNew ? t("auth.keepPassword") : note}
         </Text>
         <LanguageSwitch />
       </KeyboardAvoidingView>

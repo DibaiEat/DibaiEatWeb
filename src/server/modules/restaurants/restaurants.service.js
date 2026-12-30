@@ -116,8 +116,8 @@ export function createRestaurantsService({ admin, getUserClient, imagekit, acces
     },
 
     /** Super admin: onboard a restaurant + its owner (audited first, compensated on failure). */
-    async adminCreate(actorId, input) {
-      const owner = await provisionStaffUser(admin, input.ownerEmail, "vendor_owner");
+    async adminCreate(actorId, input, { applied = false } = {}) {
+      const owner = await provisionStaffUser(admin, input.ownerEmail, "vendor_owner", { applied });
       const id = randomUUID();
 
       await recordAudit(admin, {

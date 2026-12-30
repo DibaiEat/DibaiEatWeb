@@ -1,10 +1,20 @@
+import { randomInt } from "node:crypto";
 import { AppError, badRequest, notFound } from "../../common/errors/app-error.js";
 import { roleFromAppMetadata } from "../../common/middleware/authenticate.js";
-import { secureBeforeRole } from "../../common/services/unproven-email.js";
+import { UNPROVEN, secureBeforeRole } from "../../common/services/unproven-email.js";
 import { recordAudit } from "./audit.js";
 
 // ~100 years: Supabase has no permanent ban, this is the documented way to block an account.
 const BAN_FOREVER = "876000h";
+
+// Easy to read out on the phone: nothing that looks or sounds like something else.
+const LETTERS = "abcdefghjkmnpqrstuvwxyz23456789";
+const readablePassword = () =>
+  Array.from({ length: 3 }, () =>
+    Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join(""),
+  ).join("-");
+
+const GETS_PASSWORD = ["vendor_owner", "store_manager", "driver"];
 
 /** @param {{ admin: import("@supabase/supabase-js").SupabaseClient }} deps */
 export function createAdminService({ admin }) {
@@ -38,6 +48,35 @@ export function createAdminService({ admin }) {
       });
       if (error) throw new AppError(502, "upstream_error", "Could not update the user");
       return { id: targetId, role };
+    },
+
+    /**
+     * Makes a password for a rider or somebody of a restaurant and returns it, this once. Audited BEFORE
+     * the change, without the password. Every open session ends: whoever used the old one is out.
+     */
+    async makePassword(actorId, targetId) {
+      const target = await getTarget(targetId);
+      if (!GETS_PASSWORD.includes(target.app_metadata?.role)) {
+        throw badRequest("Only riders and restaurant staff get a password here");
+      }
+      await recordAudit(admin, {
+        actorId,
+        action: "user.password_made",
+        targetType: "user",
+        targetId,
+        metadata: {},
+      });
+      const password = readablePassword();
+      const { error } = await admin.auth.admin.updateUserById(targetId, {
+        password,
+        app_metadata: { ...target.app_metadata, [UNPROVEN]: false }, // the admin knows who gets it
+      });
+      if (error) throw new AppError(502, "upstream_error", "Could not update the user");
+      const { error: revokeError } = await admin.rpc("revoke_user_sessions", {
+        p_user_id: targetId,
+      });
+      if (revokeError) throw new Error(`revoke sessions failed: ${revokeError.code ?? ""}`);
+      return { id: targetId, password };
     },
 
     /** Blocks/unblocks an account (ban in Supabase Auth + profile flag). Audited first. */

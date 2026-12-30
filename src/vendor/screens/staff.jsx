@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteConfig } from "@/core/site-config";
 import { useT } from "@/core/i18n";
 import { Ionicons } from "@/native/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,6 +18,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Who works here. Only the owner can add or remove managers (the server enforces it too). */
 export default function Staff() {
   const t = useT();
+  const { passwordSignIn = true } = useSiteConfig();
   const queryClient = useQueryClient();
   const user = useAuth((s) => s.user);
   const mine = useRestaurant();
@@ -136,6 +138,7 @@ export default function Staff() {
                 </Text>
                 <Text className="mb-3 mt-0.5 text-[13px] text-ink-500">
                   {t("partner.theySignInToDeatPartner")}
+                  {passwordSignIn ? ` ${t("partner.managerPassword")}` : ""}
                 </Text>
                 <TextField
                   label={t("auth.email")}

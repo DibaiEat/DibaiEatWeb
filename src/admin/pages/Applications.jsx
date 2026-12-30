@@ -70,6 +70,7 @@ function Review({ application: a, onClose, onDone }) {
     <Modal title={a.name} onClose={onClose}>
       <div className="mb-4 divide-y divide-line rounded-[20px] border border-line px-4 py-1">
         {row("Applicant", a.applicantEmail)}
+        {a.emailChecked === false ? row("Email checked", "No, call them first") : null}
         {row("Cuisines", a.cuisines?.join(", "))}
         {row("Address", `${a.addressLine}, ${a.city}${a.pincode ? ` - ${a.pincode}` : ""}`)}
         {row("Phone", a.phone)}

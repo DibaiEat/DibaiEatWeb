@@ -8,7 +8,7 @@ without a token, or if any `/v1/admin` route answers a non-admin.
 own restaurant, a customer only their own orders, a driver only their own deliveries) are enforced
 inside each handler and by Postgres row-level security.
 
-164 routes.
+165 routes.
 
 ## Public routes
 
@@ -20,8 +20,8 @@ inside each handler and by Postgres row-level security.
 | `GET /v1/i18n/languages/:code` | UI text for one language (no user data), cached, rate-limited |
 | `POST /v1/auth/otp/request` | starts a sign-in; same answer for every email; rate-limited per IP and per email |
 | `POST /v1/auth/otp/verify` | finishes a sign-in; locks out after 5 wrong codes per email |
-| `POST /v1/auth/password` | admin website, and customers while CUSTOMER_SIGN_IN is password; 5 wrong passwords per email lock it for 15 minutes; one generic error |
-| `POST /v1/auth/sign-up` | opens a customer account whose address counts as unproven; rate-limited per IP and per email |
+| `POST /v1/auth/password` | admin website, and the other sites while SIGN_IN_WITH is password; 5 wrong passwords per email lock it for 15 minutes; one generic error |
+| `POST /v1/auth/sign-up` | opens a plain account whose address counts as unproven; rate-limited per IP and per email |
 | `POST /v1/auth/google` | Google sign-in; the server verifies the ID token |
 | `POST /v1/auth/refresh` | needs a valid refresh token (body for phones, httpOnly cookie + Origin check on the web) |
 | `POST /v1/webhooks/razorpay` | only accepted with a valid Razorpay HMAC signature over the raw body |
@@ -95,6 +95,7 @@ inside each handler and by Postgres row-level security.
 | POST | `/v1/admin/settlements/payouts` | super admin |
 | PUT | `/v1/admin/settlements/restaurants/:restaurantId/commission` | super admin |
 | GET | `/v1/admin/stock-alerts` | super admin |
+| POST | `/v1/admin/users/:id/password` | super admin |
 | PUT | `/v1/admin/users/:id/role` | super admin |
 | PUT | `/v1/admin/users/:id/status` | super admin |
 | POST | `/v1/auth/google` | public |

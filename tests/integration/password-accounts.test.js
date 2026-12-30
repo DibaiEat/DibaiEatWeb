@@ -24,7 +24,7 @@ const post = (app, path, body) =>
     .set("x-client", "web")
     .send({ email: "New@Example.com", app: "customer", password: GOOD, ...body });
 
-describe("customers sign up and sign in with email + password", () => {
+describe("people sign up and sign in with email + password", () => {
   it("opens an account and signs in, with the refresh token only in the cookie", async () => {
     const { app, calls, mailer } = buildTestApp({ authClient: passwordClient() });
     const res = await post(app, "sign-up");
@@ -76,7 +76,7 @@ describe("customers sign up and sign in with email + password", () => {
       expect(calls.created).toEqual([]);
     }
     const { app, calls } = buildTestApp({ authClient: passwordClient() });
-    for (const name of ["vendor", "driver", "admin"]) {
+    for (const name of ["driver", "admin"]) {
       expect((await post(app, "sign-up", { app: name })).status).toBe(400);
     }
     expect((await post(app, "sign-up", { role: "super_admin" })).status).toBe(400);
@@ -106,11 +106,13 @@ describe("customers sign up and sign in with email + password", () => {
     expect((await post(app, "sign-up")).status).toBe(503);
   });
 
-  it("is switched off by CUSTOMER_SIGN_IN=code; the admin password stays", async () => {
-    const off = { env: { CUSTOMER_SIGN_IN: "code" } };
+  it("is switched off by SIGN_IN_WITH=code; the admin password stays", async () => {
+    const off = { env: { SIGN_IN_WITH: "code" } };
     const { app, calls } = buildTestApp({ ...off, authClient: passwordClient() });
     expect((await post(app, "sign-up")).status).toBe(403);
-    expect((await post(app, "password")).status).toBe(403);
+    for (const name of ["customer", "vendor", "driver"]) {
+      expect((await post(app, "password", { app: name })).status).toBe(403);
+    }
     expect(calls.created).toEqual([]);
     const desk = buildTestApp({ ...off, authClient: passwordClient({ role: "super_admin" }) });
     expect((await post(desk.app, "password", { app: "admin" })).status).toBe(200);
@@ -186,6 +188,12 @@ describe("an address nobody has proven", () => {
     }
   });
 
+  it("keeps the password of somebody whose own application was approved", async () => {
+    const admin = accountAdmin();
+    await provisionStaffUser(admin, "a@example.com", "vendor_owner", { applied: true });
+    expect(admin.steps).toEqual(["find_user_by_email", "role vendor_owner"]);
+  });
+
   it("is secured as well when the super admin changes the role", async () => {
     const { app, calls, admin } = buildTestApp({
       targetUser: { id: IDS.target, email: "t@example.com", app_metadata: UNPROVEN },
@@ -223,21 +231,66 @@ describe("an address nobody has proven", () => {
   });
 });
 
-describe("CUSTOMER_SIGN_IN", () => {
+describe("the super admin makes passwords for riders and restaurant staff", () => {
+  const person = (role) => ({ id: IDS.target, email: "t@example.com", app_metadata: { role } });
+  const make = (app, token = "admin-token", id = IDS.target) =>
+    request(app)
+      .post(`/v1/admin/users/${id}/password`)
+      .set(token ? as(token) : {})
+      .send({});
+
+  it("returns it once, ends open sessions and keeps it out of the audit log", async () => {
+    const seen = new Set();
+    for (const role of ["driver", "vendor_owner", "store_manager"]) {
+      const { app, calls, admin } = buildTestApp({ targetUser: person(role) });
+      admin.rpc = vi.fn(async () => ({ data: null, error: null }));
+      const res = await make(app);
+      expect(res.status).toBe(200);
+      expect(res.headers["cache-control"]).toBe("no-store");
+      expect(res.body.password).toMatch(/^[a-z2-9]{4}(-[a-z2-9]{4}){2}$/);
+      seen.add(res.body.password);
+      expect(calls.updateUser[0].attrs).toMatchObject({
+        password: res.body.password,
+        app_metadata: { role, email_unproven: false },
+      });
+      expect(admin.rpc).toHaveBeenCalledWith("revoke_user_sessions", { p_user_id: IDS.target });
+      expect(calls.order).toEqual(["audit", "updateUser"]);
+      expect(calls.audit[0].action).toBe("user.password_made");
+      expect(JSON.stringify(calls.audit)).not.toContain(res.body.password);
+    }
+    expect(seen.size).toBe(3);
+  });
+
+  it("is for nobody else, neither to ask nor to get", async () => {
+    for (const role of ["super_admin", "customer", undefined]) {
+      const { app, calls } = buildTestApp({ targetUser: person(role) });
+      expect((await make(app)).status).toBe(400);
+      expect(calls.updateUser).toEqual([]);
+    }
+    const { app, calls } = buildTestApp({ targetUser: person("driver") });
+    expect((await make(app, null)).status).toBe(401);
+    for (const token of ["owner-token", "manager-token", "driver-token", "customer-token"]) {
+      expect((await make(app, token)).status).toBe(403);
+    }
+    expect(calls.updateUser).toEqual([]);
+  });
+});
+
+describe("SIGN_IN_WITH", () => {
   it("tells the website which form to show", async () => {
     for (const [value, expected] of [
       [undefined, true],
       ["password", true],
       ["code", false],
     ]) {
-      const { app } = buildTestApp({ env: { CUSTOMER_SIGN_IN: value } });
+      const { app } = buildTestApp({ env: { SIGN_IN_WITH: value } });
       const res = await request(app).get("/v1/public/config");
       expect(res.body.passwordSignIn).toBe(expected);
     }
   });
 
   it("accepts only the two known words", () => {
-    expect(() => parseEnv({ CUSTOMER_SIGN_IN: "both" })).toThrow(/CUSTOMER_SIGN_IN/);
-    expect(() => parseEnv({ CUSTOMER_SIGN_IN: "code" })).not.toThrow(/CUSTOMER_SIGN_IN/);
+    expect(() => parseEnv({ SIGN_IN_WITH: "both" })).toThrow(/SIGN_IN_WITH/);
+    expect(() => parseEnv({ SIGN_IN_WITH: "code" })).not.toThrow(/SIGN_IN_WITH/);
   });
 });

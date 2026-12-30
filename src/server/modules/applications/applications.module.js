@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
+import { isUnproven } from "../../common/services/unproven-email.js";
 import { AppError, notFound } from "../../common/errors/app-error.js";
 import { throwDbError } from "../../common/errors/db-error.js";
 import { requireRole } from "../../common/middleware/authenticate.js";
@@ -128,7 +129,11 @@ export function createApplicationsService({ admin, restaurants }) {
       return Promise.all(
         (data ?? []).map(async (r) => {
           const { data: u } = await admin.auth.admin.getUserById(r.user_id);
-          return { ...toDto(r), applicantEmail: u?.user?.email ?? null };
+          return {
+            ...toDto(r),
+            applicantEmail: u?.user?.email ?? null,
+            emailChecked: !isUnproven(u?.user), // false: nobody has shown that the address is theirs
+          };
         }),
       );
     },
@@ -162,7 +167,7 @@ export function createApplicationsService({ admin, restaurants }) {
         const { data: u, error: userError } = await admin.auth.admin.getUserById(claimed.user_id);
         if (userError || !u?.user?.email)
           throw new AppError(502, "upstream_error", "Could not load the applicant");
-        const created = await restaurants.adminCreate(actorId, {
+        const details = {
           ownerEmail: u.user.email.toLowerCase(),
           name: claimed.name,
           slug: slugFrom(claimed.name),
@@ -172,7 +177,8 @@ export function createApplicationsService({ admin, restaurants }) {
           latitude,
           longitude,
           cuisines: claimed.cuisines,
-        });
+        };
+        const created = await restaurants.adminCreate(actorId, details, { applied: true });
         await recordAudit(admin, {
           actorId,
           action: "restaurant_application.approved",

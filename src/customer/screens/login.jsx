@@ -2,11 +2,11 @@
 
 import { useT } from "@/core/i18n";
 import { LoginScreen } from "@/core/auth-screens";
+import { PasswordLogin } from "@/core/password-login";
 import { AuthSplit } from "@/core/auth-split";
 import { useSiteConfig } from "@/core/site-config";
 import { GoogleButton } from "@/customer/components/google-button";
 import { GOOGLE_ENABLED } from "@/customer/lib/config";
-import { PasswordLogin } from "@/customer/components/password-login";
 import { useTown } from "@/customer/lib/use-delivery-area";
 import { useAuth } from "@/customer/state/auth";
 
@@ -32,6 +32,8 @@ export default function Login() {
           useAuth={useAuth}
           title={t("web.welcome")}
           subtitle={t("web.loginText", { city })}
+          note={t("auth.codesPaused")}
+          mayJoin
           extra={extra}
         />
       ) : (

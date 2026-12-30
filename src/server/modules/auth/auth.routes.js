@@ -92,7 +92,7 @@ export function createAuthRouter({
     },
   );
 
-  // Creates a customer account. No mail is sent, so the address stays unproven (see unproven-email.js).
+  // Creates a plain account. No mail is sent, so the address stays unproven (see unproven-email.js).
   router.post(
     "/sign-up",
     strictLimiter(30),

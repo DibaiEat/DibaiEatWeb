@@ -770,6 +770,10 @@ export const EN_STRINGS = Object.freeze({
   "accountStatus.suspended": "Paused by DEat",
   "partner.vendorLogin": "Vendor Login",
   "partner.accessYourRestaurantPartnerAccount": "Access your restaurant partner account",
+  "partner.passwordFromDeat":
+    "New restaurant? Create an account first, then register your restaurant. Forgot your password? The DEat team can make you a new one.",
+  "partner.riderPasswordFromDeat":
+    "Delivery partners are added by the DEat team. They give you your password, and a new one if you forget it.",
   "partner.newRestaurantSignInWithYour":
     "New restaurant? Sign in with your business email first, then register your restaurant.",
   "partner.today": "Today",
@@ -1104,6 +1108,7 @@ export const EN_STRINGS = Object.freeze({
   "partner.nameNotAddedYet": "Name not added yet",
   "partner.remove": "Remove {{value}}",
   "partner.addAManager": "Add a manager",
+  "partner.managerPassword": "The DEat team makes their password.",
   "partner.theySignInToDeatPartner":
     "They sign in to DEat Partner with this email and can manage orders and the menu.",
   "partner.addManager": "Add manager",

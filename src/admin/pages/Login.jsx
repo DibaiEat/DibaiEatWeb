@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import { useSiteConfig } from "@/core/site-config";
 import { useAuth } from "../state/auth.jsx";
 import { Logo as Wordmark, RedWord } from "../components/brand.jsx";
 import { Icon } from "../components/icons.jsx";
@@ -247,6 +248,8 @@ function BrandPanel() {
 
 export default function Login() {
   const { requestOtp, verifyOtp, signInWithPassword } = useAuth();
+  const { passwordSignIn = true } = useSiteConfig();
+  const codes = !passwordSignIn; // whether a code can be sent by email
   const [mode, setMode] = useState("password"); // password | code
   const [step, setStep] = useState("email");
   const [email, setEmail] = useState("");
@@ -409,7 +412,7 @@ export default function Login() {
             {subtitle}
           </p>
 
-          <ModeTabs value={mode} onChange={switchMode} />
+          {codes ? <ModeTabs value={mode} onChange={switchMode} /> : null}
 
           <form
             noValidate
@@ -444,7 +447,13 @@ export default function Login() {
                   }
                 />
                 <div className="-mt-1 mb-6 flex justify-end">
-                  <TextButton onClick={() => switchMode("code")}>Forgot password?</TextButton>
+                  {codes ? (
+                    <TextButton onClick={() => switchMode("code")}>Forgot password?</TextButton>
+                  ) : (
+                    <span className="text-sm text-[#5C524C]">
+                      Forgot it? The DEat team can make you a new one.
+                    </span>
+                  )}
                 </div>
                 <SubmitButton busy={busy}>Sign in</SubmitButton>
               </>

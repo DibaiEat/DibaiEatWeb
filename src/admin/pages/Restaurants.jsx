@@ -5,6 +5,7 @@ import { useState } from "react";
 import { HoursEditor } from "../components/HoursEditor.jsx";
 import { Icon } from "../components/icons.jsx";
 import { ImageUpload } from "../components/ImageUpload.jsx";
+import { PasswordModal } from "../components/PasswordModal.jsx";
 import { PlacePicker, validPlace } from "../components/Map.jsx";
 import {
   Avatar,
@@ -25,6 +26,7 @@ import {
 } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
 import { money } from "../lib/format.js";
+import { useAuth } from "../state/auth.jsx";
 import { useAction } from "../lib/hooks.js";
 import { useScope } from "../state/scope.jsx";
 
@@ -116,8 +118,8 @@ function RestaurantForm({ restaurant: r, onClose, onDone }) {
       {r ? null : (
         <>
           <p className="mb-3 text-sm text-muted">
-            The owner signs in to the Partner app / this CMS with an email code. The restaurant
-            starts as <b>pending</b> until you approve it.
+            The owner signs in with this email. Make their password under <b>Staff</b> afterwards.
+            The restaurant starts as <b>pending</b> until you approve it.
           </p>
           {field("Owner email", "ownerEmail", { type: "email" })}
         </>
@@ -173,7 +175,9 @@ function RestaurantForm({ restaurant: r, onClose, onDone }) {
 
 function Staff({ restaurant, onClose }) {
   const qc = useQueryClient();
+  const { isSuperAdmin } = useAuth();
   const [email, setEmail] = useState("");
+  const [passwordOf, setPasswordOf] = useState(null);
   const staff = useQuery({
     queryKey: ["staff", restaurant.id],
     queryFn: () => api.get(`/v1/restaurants/${restaurant.id}/staff`),
@@ -193,6 +197,15 @@ function Staff({ restaurant, onClose }) {
     async (userId) => api.delete(`/v1/restaurants/${restaurant.id}/staff/${userId}`),
     { onDone: refresh },
   );
+  if (passwordOf)
+    return (
+      <PasswordModal
+        userId={passwordOf.userId}
+        name={passwordOf.fullName ?? passwordOf.email ?? "staff"}
+        where="dibaieat.com/vendor"
+        onClose={() => setPasswordOf(null)}
+      />
+    );
   return (
     <Modal title={`Staff · ${restaurant.name}`} onClose={onClose}>
       <QueryState query={staff}>
@@ -205,11 +218,22 @@ function Staff({ restaurant, onClose }) {
                   .filter(Boolean)
                   .join(" · ")}
               />
-              {s.staffRole !== "vendor_owner" ? (
-                <Button variant="danger" loading={remove.busy} onClick={() => remove.run(s.userId)}>
-                  Remove
-                </Button>
-              ) : null}
+              <span className="flex shrink-0 flex-wrap justify-end gap-2">
+                {isSuperAdmin ? (
+                  <Button variant="secondary" onClick={() => setPasswordOf(s)}>
+                    Password
+                  </Button>
+                ) : null}
+                {s.staffRole !== "vendor_owner" ? (
+                  <Button
+                    variant="danger"
+                    loading={remove.busy}
+                    onClick={() => remove.run(s.userId)}
+                  >
+                    Remove
+                  </Button>
+                ) : null}
+              </span>
             </li>
           ))}
         </ul>

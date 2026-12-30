@@ -41,13 +41,18 @@ describe("admin sign-in with email + password", () => {
     expect(cookie).toContain("SameSite=Strict");
   });
 
-  it("is not for restaurants and drivers: they stay passwordless", async () => {
-    const authClient = authClientFor("customer");
-    const { app } = buildTestApp({ authClient });
-    for (const appName of ["vendor", "driver"]) {
-      expect((await login(app, { app: appName })).status).toBe(400);
+  it("lets every role into its own site only", async () => {
+    const own = { customer: "customer", vendor: "vendor_owner", driver: "driver" };
+    for (const [appName, role] of Object.entries(own)) {
+      const { app } = buildTestApp({ authClient: authClientFor(role) });
+      for (const other of Object.keys(own)) {
+        // a plain account may enter the restaurant site to apply with a restaurant
+        const ok = other === appName || (role === "customer" && other === "vendor");
+        expect((await login(app, { app: other })).status, `${role} on ${other}`).toBe(
+          ok ? 200 : 403,
+        );
+      }
     }
-    expect(authClient.auth.signInWithPassword).not.toHaveBeenCalled();
   });
 
   it("refuses an account that may not use the admin app, and issues no cookie", async () => {

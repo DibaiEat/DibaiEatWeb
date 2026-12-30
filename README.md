@@ -70,8 +70,13 @@ The access token stays in the page's memory. The refresh token is an httpOnly, S
 part of the site, so scripts can never read it. The server checks the role on every call; what a page hides is
 only for convenience.
 
-Customers sign up with an email and a password while `CUSTOMER_SIGN_IN` is `password` (the default). Nobody
-checks that the address is theirs, so the account is marked `email_unproven`: it gets no order mails, and its
-password and sessions end as soon as the owner of the address signs in with a code or the account gets a staff
-role. Set `CUSTOMER_SIGN_IN=code` and redeploy when Brevo sends mail: customers then sign in with a code again,
-with the same accounts and orders.
+While `SIGN_IN_WITH` is `password` (the default) nobody needs a mail to sign in. Customers, and people who want
+to apply with a restaurant, create an account themselves. The super admin makes the passwords of riders (Riders,
+Password) and of owners and managers (Restaurants, Staff, Password); each is shown once.
+
+Nobody checks that an address belongs to the person who signs up, so the account is marked `email_unproven`: it
+gets no order mails, and its password and sessions end as soon as the owner of the address signs in with a code,
+or an admin gives that address a role. An applicant whose restaurant is approved keeps the password.
+
+Set `SIGN_IN_WITH=code` and redeploy when Brevo sends mail: everybody then signs in with a code again, with the
+same accounts and orders. The admin website takes both.

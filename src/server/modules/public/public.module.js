@@ -39,7 +39,7 @@ export function createPublicRouter(guest) {
     payments,
     nutrition,
     phoneSignIn,
-    customerPasswords,
+    passwordSignIn,
   } = guest;
   const router = Router();
   const cache = createTtlCache({ ttlMs: 20_000, max: 1000 });
@@ -60,7 +60,7 @@ export function createPublicRouter(guest) {
         taxRateBps: s.taxRateBps,
         paymentMethods: await payments.methods(),
         phoneSignIn: await phoneSignIn(), // whether a code can be sent by SMS
-        passwordSignIn: customerPasswords, // customers use a password instead of a code
+        passwordSignIn, // everybody signs in with a password instead of a code
         nutrition: await nutrition.enabled(), // whether restaurants can state it
         nutritionSearch: await nutrition.stated(), // whether filtering by it can find anything
       };

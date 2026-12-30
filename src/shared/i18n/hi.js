@@ -740,6 +740,10 @@ export const HI_STRINGS = Object.freeze({
   "accountStatus.suspended": "DEat ने रोका है",
   "partner.vendorLogin": "वेंडर लॉगिन",
   "partner.accessYourRestaurantPartnerAccount": "अपने रेस्टोरेंट पार्टनर अकाउंट में जाएँ",
+  "partner.passwordFromDeat":
+    "नया रेस्टोरेंट? पहले अकाउंट बनाएं, फिर रेस्टोरेंट रजिस्टर करें। पासवर्ड भूल गए? DEat टीम नया बना देगी।",
+  "partner.riderPasswordFromDeat":
+    "डिलीवरी पार्टनर DEat टीम जोड़ती है। पासवर्ड भी वही देती है, और भूलने पर नया बना देती है।",
   "partner.newRestaurantSignInWithYour":
     "नया रेस्टोरेंट? पहले अपने बिज़नेस ईमेल से साइन इन करें, फिर रेस्टोरेंट रजिस्टर करें।",
   "partner.today": "आज",
@@ -1073,6 +1077,7 @@ export const HI_STRINGS = Object.freeze({
   "partner.nameNotAddedYet": "नाम अभी नहीं जोड़ा",
   "partner.remove": "{{value}} को हटाएँ",
   "partner.addAManager": "मैनेजर जोड़ें",
+  "partner.managerPassword": "उनका पासवर्ड DEat टीम बनाती है।",
   "partner.theySignInToDeatPartner":
     "वे इस ईमेल से DEat Partner में साइन इन करके ऑर्डर और मेन्यू संभाल सकते हैं।",
   "partner.addManager": "मैनेजर जोड़ें",

@@ -16,9 +16,11 @@ const UPGRADABLE_FROM = {
  * @param {import("@supabase/supabase-js").SupabaseClient} admin
  * @param {string} email normalized (lowercase) email
  * @param {"vendor_owner" | "store_manager" | "driver"} role
+ * @param {{ applied?: boolean }} [options] `applied`: this very account asked for the role and an admin
+ *   checked the application, so the person keeps their password
  * @returns {Promise<{ userId: string, created: boolean, previousRole: string | null }>}
  */
-export async function provisionStaffUser(admin, email, role) {
+export async function provisionStaffUser(admin, email, role, { applied = false } = {}) {
   const { data: found, error: lookupError } = await admin.rpc("find_user_by_email", {
     p_email: email,
   });
@@ -46,7 +48,7 @@ export async function provisionStaffUser(admin, email, role) {
   if (current !== finalRole) {
     const { data: u, error: getError } = await admin.auth.admin.getUserById(existing.id);
     if (getError || !u?.user) throw new AppError(502, "upstream_error", "Could not load the user");
-    const user = await secureBeforeRole(admin, u.user);
+    const user = applied ? u.user : await secureBeforeRole(admin, u.user);
     const { error } = await admin.auth.admin.updateUserById(existing.id, {
       app_metadata: { ...user.app_metadata, role: finalRole },
     });
